@@ -1,4 +1,4 @@
-# GoReleaser builds the GitHub Release; .github/workflows/release.yml runs it when a push to main
+# GoReleaser builds the GitHub Release; .github/workflows/release.yml runs it when a push to master
 # bumps const version in main.go. The version lives in that const, not in ldflags.
 version: 2
 

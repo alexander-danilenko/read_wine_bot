@@ -1,4 +1,4 @@
-# Publishes a release when check passes on a main commit whose const version in main.go has no tag
+# Publishes a release when check passes on a master commit whose const version in main.go has no tag
 # yet: the git tag and the GitHub Release. main.go is the one source of the version: nobody tags
 # by hand.
 name: release
@@ -7,7 +7,7 @@ on:
   workflow_run:
     workflows: [check]
     types: [completed]
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: write

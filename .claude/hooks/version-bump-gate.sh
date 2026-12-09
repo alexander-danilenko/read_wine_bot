@@ -2,7 +2,7 @@
 # PreToolUse hook on Bash: blocks a `git commit` that changes the bot but not `const version` in
 # main.go (exit 2, reason shown to Claude). The bot is what ships: non-test Go files, go.mod,
 # go.sum, the files internal/i18n embeds, the Mini App under web/ (embedded at build time), and
-# the Dockerfile. Every bump on main is a GitHub
+# the Dockerfile. Every bump on master is a GitHub
 # Release, so a commit of anything else passes without one. See "Version" in CLAUDE.md.
 set -euo pipefail
 

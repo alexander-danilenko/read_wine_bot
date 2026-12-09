@@ -17,7 +17,7 @@ tags: [version-bump, release, git-amend, rebase, hooks]
 
 ## Context
 
-`.claude/hooks/version-bump-gate.sh` blocks any `git commit` whose staged diff changes what ships unless `main.go`'s `const version` changes in that same commit. It compares against `HEAD`, or `HEAD~1` for `--amend`. Every version that reaches `main` is a release. Building a feature unit by unit, with one commit per unit, therefore forces one bump per unit. A three-unit `feat` would ship as three minor versions instead of one release.
+`.claude/hooks/version-bump-gate.sh` blocks any `git commit` whose staged diff changes what ships unless `main.go`'s `const version` changes in that same commit. It compares against `HEAD`, or `HEAD~1` for `--amend`. Every version that reaches `master` is a release. Building a feature unit by unit, with one commit per unit, therefore forces one bump per unit. A three-unit `feat` would ship as three minor versions instead of one release.
 
 ## Guidance
 
@@ -34,7 +34,7 @@ Once other commits sit on top, such as a docs commit or a commit of the owner's,
 
 ```bash
 git stash push -u -m unit-fixes                                    # only this run's changes
-GIT_SEQUENCE_EDITOR="sed -i '' '1s/^pick/edit/'" git rebase -i origin/main  # stop at the feature commit (first on the branch)
+GIT_SEQUENCE_EDITOR="sed -i '' '1s/^pick/edit/'" git rebase -i origin/master  # stop at the feature commit (first on the branch)
 git stash pop && git add -u                                        # or name the paths
 git commit --amend -F <message-file>
 git rebase --continue                                              # replays the docs/other commits on top
@@ -48,7 +48,7 @@ Without this, an agent either bumps the version once per unit, which publishes s
 
 ## When to Apply
 
-- Agent-driven builds that commit per unit, as `/ce-work` and `/lfg` do, on a branch the owner ships by merging to `main`.
+- Agent-driven builds that commit per unit, as `/ce-work` and `/lfg` do, on a branch the owner ships by merging to `master`.
 - Skip it when the feature fits in one commit anyway.
 
 ## Examples
