@@ -1,7 +1,11 @@
 {
   "permissions": {
     "deny": [
-      "Read(//**/.env)"
+      "Read(//**/.env)",
+      "Bash(make release)",
+      "Bash(make release *)",
+      "Bash(make * release)",
+      "Bash(make * release *)"
     ]
   },
   "hooks": {

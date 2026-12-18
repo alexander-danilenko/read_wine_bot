@@ -124,7 +124,7 @@ The `VERSION` file at the repo root holds the bot's [semver](https://semver.org)
 
 - `VERSION` names the next release. The first commit after a release that changes what ships bumps it: non-test `.go` files, `go.mod`, `go.sum`, the files `internal/i18n` embeds, anything under `web/`, or the `Dockerfile`. A later commit raises it only when it needs a bigger bump than the one already made. A breaking change (`!`) -> major (`1.4.2` -> `2.0.0`), else `feat` -> minor (`1.1.1` -> `1.2.0`), else patch (`1.1.0` -> `1.1.1`).
 - The `version-bump-gate.sh` hook (PreToolUse on Bash) blocks a `git commit` that changes what ships while `VERSION` still names a released tag. Bump, stage `VERSION` and commit again; do not work around the hook.
-- The owner releases with `make release` on `master`: it tags the current commit `v` plus `VERSION` and pushes the tag, unless that tag already exists.
+- The owner releases with `make release` on `master`: it tags the current commit `v` plus `VERSION` and pushes the tag, unless that tag already exists. Claude never runs it (`.claude/settings.json` denies it): when a release is due, ask the owner to run it.
 - Tags are immutable: a released tag is never moved or deleted. A bad release is fixed by the next tag.
 - A `v*` tag push runs `.github/workflows/release.yml`: the `check` workflow on the tagged commit, a check that the tag is `v` plus `VERSION`, then GoReleaser (`.goreleaser.yaml`) publishes a GitHub Release with the binaries and a changelog grouped by Conventional Commit type. Try the config locally with `goreleaser release --snapshot --clean --skip=publish`.
 
