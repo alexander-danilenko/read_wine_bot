@@ -813,15 +813,16 @@ func TestSendWinnersSplitsLongList(t *testing.T) {
 	}
 }
 
-func TestSendWinnersAfterSkipIsStale(t *testing.T) {
+// After the results are closed, the winners can still be sent to reach them.
+func TestSendWinnersAfterSkip(t *testing.T) {
 	store := newFakeReviewStore()
 	store.drawn([]user.User{ann()})
 	rv := newTestReviewer(t, store)
 	tg := newAdmins()
 	rv.Skip(t.Context(), tg, creatorID, reviewID, 0)
 
-	if r := rv.SendWinners(t.Context(), tg, creatorID, reviewID); !r.Stale || len(tg.sent) != 0 {
-		t.Errorf("send winners = %+v, sent %d; want stale and nothing sent", r, len(tg.sent))
+	if r := rv.SendWinners(t.Context(), tg, creatorID, reviewID); r.Stale || len(tg.sent) != 1 {
+		t.Errorf("send winners = %+v, sent %d; want the winners sent", r, len(tg.sent))
 	}
 }
 

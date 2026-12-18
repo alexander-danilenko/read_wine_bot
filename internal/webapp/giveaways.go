@@ -164,9 +164,19 @@ type giveawayOutput struct {
 
 type giveawayDetailsOutput struct {
 	Body struct {
-		Giveaway giveawayBody    `doc:"The giveaway"                         json:"giveaway"`
-		Channel  listChannelBody `doc:"Its channel, read live from Telegram" json:"channel"`
+		Giveaway giveawayBody      `doc:"The giveaway"                                                                      json:"giveaway"`
+		Channel  listChannelBody   `doc:"Its channel, read live from Telegram"                                              json:"channel"`
+		Winners  []finalWinnerBody `doc:"Final winners in place order once the results are published or closed; else empty" json:"winners"`
 	}
+}
+
+// finalWinnerBody is one winner of a finished giveaway.
+type finalWinnerBody struct {
+	UserID    int64  `doc:"Telegram user ID"             json:"user_id"`
+	FirstName string `doc:"First name"                   json:"first_name"`
+	LastName  string `doc:"Last name, or empty"          json:"last_name"`
+	Username  string `doc:"Username without @, or empty" json:"username"`
+	Place     int    `doc:"Place from 1"                 json:"place"`
 }
 
 type idInput struct {
@@ -361,6 +371,14 @@ func (o *Operations) getGiveaway(ctx context.Context, in *idInput) (*giveawayDet
 
 	out := &giveawayDetailsOutput{}
 	out.Body.Giveaway = toBody(v)
+
+	out.Body.Winners = make([]finalWinnerBody, 0, len(v.FinalWinners))
+	for _, w := range v.FinalWinners {
+		out.Body.Winners = append(out.Body.Winners, finalWinnerBody{
+			UserID: w.UserID, FirstName: w.FirstName, LastName: w.LastName,
+			Username: w.Username, Place: w.Place,
+		})
+	}
 
 	if cs := o.toListChannels(o.reader.Channels(ctx, o.tg, []giveaway.View{v})); len(cs) > 0 {
 		out.Body.Channel = cs[0]

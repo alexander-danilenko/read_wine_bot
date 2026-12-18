@@ -210,6 +210,41 @@
         },
         "type": "object"
       },
+      "FinalWinnerBody": {
+        "additionalProperties": false,
+        "properties": {
+          "first_name": {
+            "description": "First name",
+            "type": "string"
+          },
+          "last_name": {
+            "description": "Last name, or empty",
+            "type": "string"
+          },
+          "place": {
+            "description": "Place from 1",
+            "format": "int64",
+            "type": "integer"
+          },
+          "user_id": {
+            "description": "Telegram user ID",
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "description": "Username without @, or empty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "first_name",
+          "last_name",
+          "username",
+          "place"
+        ],
+        "type": "object"
+      },
       "GiveawayBody": {
         "additionalProperties": false,
         "properties": {
@@ -296,11 +331,19 @@
           "giveaway": {
             "$ref": "#/components/schemas/GiveawayBody",
             "description": "The giveaway"
+          },
+          "winners": {
+            "description": "Final winners in place order once the results are published or closed; else empty",
+            "items": {
+              "$ref": "#/components/schemas/FinalWinnerBody"
+            },
+            "type": "array"
           }
         },
         "required": [
           "giveaway",
-          "channel"
+          "channel",
+          "winners"
         ],
         "type": "object"
       },

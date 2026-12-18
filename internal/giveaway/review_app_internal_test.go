@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,6 +17,13 @@ type noCounts struct{}
 
 func (noCounts) Participants(context.Context, []uint) (map[uint]int, error) {
 	return map[uint]int{}, nil
+}
+
+// reviewAppStore is the review store as the App's store; the review tests list no running
+// giveaways.
+type reviewAppStore struct {
+	*fakeReviewStore
+	RunningLister
 }
 
 // reviewTelegram answers the admin checks, records sent results and checks subscriptions.
@@ -36,9 +44,9 @@ func newReviewApp(t *testing.T, store *fakeReviewStore) *App {
 	svc := &Service{texts: texts, kyiv: time.UTC, now: time.Now, log: log}
 
 	return NewApp(
-		&Editor{svc: svc, counter: noCounts{}},
+		&Editor{svc: svc, giveaways: store, counter: noCounts{}},
 		newTestReviewer(t, store),
-		nil,
+		reviewAppStore{fakeReviewStore: store},
 		drawChannel,
 	)
 }
@@ -247,4 +255,71 @@ func TestAppReviewByReadOnlyAdmin(t *testing.T) {
 		tg.sent[0].chatID != otherAdmin {
 		t.Errorf("send winners: err %v, sent %+v; want one message to the caller", err, tg.sent)
 	}
+}
+
+// A finished giveaway shows its final winners in place order; one still in review shows none.
+func TestAppGetListsFinalWinnersOfFinishedGiveaway(t *testing.T) {
+	store := newFakeReviewStore()
+	withUsername := ann()
+	withUsername.Username = "ann"
+	store.drawn([]user.User{withUsername, bob()}, cid())
+	app, tg := newReviewApp(t, store), newReviewTelegram()
+
+	v, err := app.Get(t.Context(), tg, otherAdmin, reviewID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if v.Status != StatusReview || len(v.FinalWinners) != 0 {
+		t.Fatalf("in review: status %s, winners %+v; want none listed", v.Status, v.FinalWinners)
+	}
+
+	if err = app.Skip(t.Context(), tg, creatorID, reviewID, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	v, err = app.Get(t.Context(), tg, otherAdmin, reviewID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := v.FinalWinners
+	if v.Status != StatusFinished || len(got) != 2 ||
+		got[0].UserID != 1 || got[0].Username != "ann" || got[0].Place != 1 ||
+		got[1].UserID != 2 || got[1].Username != "" || got[1].Place != 2 {
+		t.Errorf("finished: status %s, winners %+v; want Ann (@ann) then Bob", v.Status, got)
+	}
+}
+
+// The winners of a closed review can still be sent to an admin, who reaches them by link.
+func TestAppSendWinnersAfterResultsClosed(t *testing.T) {
+	store := newFakeReviewStore()
+	store.drawn([]user.User{ann()}, bob())
+	app, tg := newReviewApp(t, store), newReviewTelegram()
+
+	if err := app.Skip(t.Context(), tg, creatorID, reviewID, 0); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := app.SendWinners(t.Context(), tg, otherAdmin, reviewID); err != nil {
+		t.Fatalf("send winners after close: %v", err)
+	}
+
+	if len(tg.sent) != 1 || !strings.Contains(tg.sent[0].text, `tg://user?id=1`) {
+		t.Errorf("sent %+v, want the winners list", tg.sent)
+	}
+
+	_, err := app.Reroll(t.Context(), tg, creatorID, reviewID, 1)
+	wantCode(t, err, CodeStale)
+}
+
+// A giveaway not drawn yet has no winners to send.
+func TestAppSendWinnersBeforeDrawIsStale(t *testing.T) {
+	store := newFakeReviewStore()
+	store.drawn([]user.User{ann()})
+	store.giveaways[reviewID].FinishedAt = nil
+	store.giveaways[reviewID].ResultsPending = false
+	app, tg := newReviewApp(t, store), newReviewTelegram()
+
+	wantCode(t, app.SendWinners(t.Context(), tg, otherAdmin, reviewID), CodeStale)
 }

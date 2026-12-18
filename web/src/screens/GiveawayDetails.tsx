@@ -1,10 +1,10 @@
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink, Send, Trophy } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Giveaway, type Me } from "../api/client";
 import { useT, type TextKey } from "../i18n";
 import { openLink } from "../telegram";
 import { formatEnd } from "../time";
-import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, statusTone, useLoad, useNotify } from "../ui";
+import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, useLoad, useNotify, WinnerRow } from "../ui";
 import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
@@ -28,6 +28,7 @@ export default function GiveawayDetails(props: {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [link, setLink] = useState("");
+  const [sending, setSending] = useState(false);
 
   if (g.loading && g.data === undefined) {
     return <Loading />;
@@ -35,14 +36,14 @@ export default function GiveawayDetails(props: {
   if (g.data === undefined) {
     return <ErrorText error={g.error} onRetry={g.reload} />;
   }
-  const { giveaway, channel } = g.data;
+  const { giveaway, channel, winners } = g.data;
 
   // run calls an action and shows its result; a stale giveaway reloads (someone changed it).
   const run = async (call: () => Promise<Giveaway>, done: TextKey): Promise<void> => {
     setBusy(true);
     setFailure(undefined);
     try {
-      g.set({ giveaway: await call(), channel }); // actions return the giveaway only
+      g.set({ giveaway: await call(), channel, winners }); // actions return the giveaway only
       setAsking(undefined);
       setLink("");
       notify(t(done));
@@ -69,6 +70,21 @@ export default function GiveawayDetails(props: {
       "details.moved",
     );
 
+  // sendWinners has the bot message the winners to the caller, whose chat links every winner,
+  // with or without a username.
+  const sendWinners = async (): Promise<void> => {
+    setSending(true);
+    setFailure(undefined);
+    try {
+      await must(api.POST("/api/reviews/{id}/send-winners", { params: { path: { id: giveaway.id } } }));
+      notify(t("review.winnersSent"));
+    } catch (err) {
+      setFailure(err);
+    } finally {
+      setSending(false);
+    }
+  };
+
   // The server says whether the caller may change this giveaway; without it no change control shows.
   const running = giveaway.can_change && giveaway.status === "active";
   const cancelled = giveaway.can_change && giveaway.status === "cancelled";
@@ -94,6 +110,18 @@ export default function GiveawayDetails(props: {
           <span className="truncate">{giveaway.button_text}</span>
         </Row>
       </Card>
+      {winners.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionTitle icon={<Trophy />}>{t("review.winners")}</SectionTitle>
+          <Card className="overflow-hidden">
+            <ul aria-label={t("review.winners")} className="divide-y divide-hint/20">
+              {winners.map((w) => (
+                <WinnerRow key={w.user_id} w={w} />
+              ))}
+            </ul>
+          </Card>
+        </section>
+      )}
       {giveaway.status === "review" && (
         <Button variant="primary" full onClick={props.onReview}>
           {t("details.openReview")}
@@ -108,6 +136,11 @@ export default function GiveawayDetails(props: {
         <ActionRow icon={<ExternalLink />} onClick={() => { openLink(giveaway.post_link); }}>
           {t("details.post")}
         </ActionRow>
+        {winners.length > 0 && (
+          <ActionRow icon={<Send />} onClick={() => void sendWinners()} busy={sending}>
+            {t("review.sendWinners")}
+          </ActionRow>
+        )}
         {changeable && (
           <>
             <ActionRow icon={<ChevronRight />} onClick={() => { props.onEdit(giveaway); }}>

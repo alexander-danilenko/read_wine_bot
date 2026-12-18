@@ -531,3 +531,40 @@ func TestGiveawayAdminLabel(t *testing.T) {
 		)
 	}
 }
+
+// A finished giveaway lists its final winners; any other lists an empty array, never null.
+func TestGetGiveawayWinners(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		winners []giveaway.WinnerView
+		want    string
+	}{
+		{"none", nil, `[]`},
+		{
+			"finished",
+			[]giveaway.WinnerView{{UserID: 5, FirstName: "Ann", Username: "ann", Place: 1}},
+			`[{"user_id":5,"first_name":"Ann","last_name":"","username":"ann","place":1}]`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := &fakeGiveaways{view: giveaway.View{ID: 7, FinalWinners: tc.winners}}
+			mux := newGiveawayMux(t, fake)
+
+			rec := send(t, mux, http.MethodGet, "/api/giveaways/7", "")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("code = %d, body %s", rec.Code, rec.Body)
+			}
+
+			var body struct {
+				Winners json.RawMessage `json:"winners"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+
+			if string(body.Winners) != tc.want {
+				t.Errorf("winners = %s, want %s", body.Winners, tc.want)
+			}
+		})
+	}
+}

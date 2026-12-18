@@ -258,9 +258,10 @@ func (r *Reviewer) Publish(
 	return ReviewReply{Notice: i18n.ReviewPublished}
 }
 
-// SendWinners sends the current winners of giveaway id to the user in a private message, for
-// them to forward to partners. Each winner links by Telegram ID, so the links work for
-// winners without a username. Nothing in the review changes.
+// SendWinners sends the current winners of drawn giveaway id to the user in a private message,
+// for them to forward to partners, before or after the results are published. Each winner links
+// by Telegram ID, so the links work for winners without a username. Nothing in the review
+// changes.
 func (r *Reviewer) SendWinners(
 	ctx context.Context,
 	tg ReviewTelegram,
@@ -269,7 +270,7 @@ func (r *Reviewer) SendWinners(
 ) ReviewReply {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
 
-	g, res, reply, ok := r.load(ctx, tg, userID, id)
+	g, res, reply, ok := r.loadDrawn(ctx, tg, userID, id)
 	if !ok {
 		return reply
 	}
@@ -288,10 +289,22 @@ func (r *Reviewer) SendWinners(
 	return ReviewReply{Giveaway: g, Results: res}
 }
 
-// load checks that the user is an admin of the primary channel, then reads giveaway id of it
-// and its results and checks that they wait for review. It returns the reply to send instead
-// and false when a check fails, or a reply with the user's role and true.
+// load is loadDrawn for results that still wait for review.
 func (r *Reviewer) load(
+	ctx context.Context, tg ReviewTelegram, userID int64, id uint,
+) (Giveaway, Results, ReviewReply, bool) {
+	g, res, reply, ok := r.loadDrawn(ctx, tg, userID, id)
+	if ok && !g.ResultsPending {
+		return Giveaway{}, Results{}, ReviewReply{Stale: true}, false
+	}
+
+	return g, res, reply, ok
+}
+
+// loadDrawn checks that the user is an admin of the primary channel, then reads giveaway id of
+// it and its results and checks that it was drawn. It returns the reply to send instead and
+// false when a check fails, or a reply with the user's role and true.
+func (r *Reviewer) loadDrawn(
 	ctx context.Context, tg ReviewTelegram, userID int64, id uint,
 ) (Giveaway, Results, ReviewReply, bool) {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
@@ -322,7 +335,7 @@ func (r *Reviewer) load(
 		return Giveaway{}, Results{}, ReviewReply{Notice: i18n.EditNotFound}, false
 	}
 
-	if !g.ResultsPending {
+	if g.FinishedAt == nil {
 		return Giveaway{}, Results{}, ReviewReply{Stale: true}, false
 	}
 

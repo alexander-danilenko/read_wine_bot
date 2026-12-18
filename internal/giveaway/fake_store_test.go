@@ -216,6 +216,11 @@ func archivedAt(g *giveaway.Giveaway) *time.Time {
 	return g.CancelledAt
 }
 
+// Results reads no winners: the App tests check giveaways, not their results.
+func (f *memStore) Results(context.Context, uint) (giveaway.Results, error) {
+	return giveaway.Results{}, nil
+}
+
 // Running pages the channel's published giveaways without winners, as Store.Running.
 func (f *memStore) Running(
 	_ context.Context,

@@ -157,6 +157,9 @@ type View struct {
 	Status       Status
 	Participants int
 	CanChange    bool // the caller created it and is a full admin, so may edit, move, cancel, restore or finish it
+	// FinalWinners are the winners in place order once the results are published or closed. Get
+	// sets them; lists leave them empty.
+	FinalWinners []WinnerView
 }
 
 // AppTimeLayout is how the Mini App writes an end time: Kyiv wall-clock time, as the
@@ -194,20 +197,26 @@ type RunningLister interface {
 	Running(ctx context.Context, chatID int64, offset, limit int) ([]Giveaway, int, error)
 }
 
+// AppStore lists running giveaways and reads the winners of drawn ones. *Store implements it.
+type AppStore interface {
+	RunningLister
+	ResultsReader
+}
+
 // App runs the giveaway rules for the Mini App: only the creator changes a giveaway, and the
 // join button changes before the row (ADR 0006).
 type App struct {
 	ed       *Editor
 	reviewer *Reviewer
-	running  RunningLister
+	store    AppStore
 	primary  int64 // the chat ID of the primary channel, whose admins run giveaways
 	log      *slog.Logger
 }
 
 // NewApp returns the Mini App's entry to the rules of ed and reviewer, for the admins of the
 // primary channel.
-func NewApp(ed *Editor, reviewer *Reviewer, running RunningLister, primary int64) *App {
-	return &App{ed: ed, reviewer: reviewer, running: running, primary: primary, log: ed.svc.log}
+func NewApp(ed *Editor, reviewer *Reviewer, store AppStore, primary int64) *App {
+	return &App{ed: ed, reviewer: reviewer, store: store, primary: primary, log: ed.svc.log}
 }
 
 // Page is one page of a giveaway list and how many giveaways the whole list holds.
@@ -230,7 +239,7 @@ func (a *App) List(
 		return Page{}, nil, err
 	}
 
-	mine, total, err := a.running.Running(ctx, a.primary, offset, limit)
+	mine, total, err := a.store.Running(ctx, a.primary, offset, limit)
 	if err != nil {
 		return Page{}, nil, err //nolint:wrapcheck // Store already names the channel
 	}
@@ -598,7 +607,28 @@ func (a *App) get(ctx context.Context, userID int64, role Role, id uint) (View, 
 		return View{}, &AppError{Code: CodeNotFound}
 	}
 
-	return a.view(ctx, g, userID, role)
+	v, err := a.view(ctx, g, userID, role)
+	if err != nil || v.Status != StatusFinished {
+		return v, err
+	}
+
+	res, err := a.store.Results(ctx, g.ID)
+	if err != nil {
+		return View{}, err //nolint:wrapcheck // Store already names the giveaway
+	}
+
+	v.FinalWinners = make([]WinnerView, 0, len(res.Winners))
+	for _, w := range res.Winners {
+		v.FinalWinners = append(v.FinalWinners, WinnerView{
+			UserID:    w.TelegramID,
+			FirstName: w.FirstName,
+			LastName:  w.LastName,
+			Username:  w.Username,
+			Place:     w.Place,
+		})
+	}
+
+	return v, nil
 }
 
 // publish attaches the button to the draft's post and marks the draft published.
