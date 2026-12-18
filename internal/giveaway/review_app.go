@@ -134,6 +134,11 @@ func (a *App) SendWinners(ctx context.Context, tg ReviewTelegramAll, userID int6
 	return reviewErr(a.reviewer.SendWinners(ctx, tg, userID, id), CodeStale)
 }
 
+// SendGreeting sends the caller the greeting to forward to the winners of giveaway id.
+func (a *App) SendGreeting(ctx context.Context, tg ReviewTelegramAll, userID int64, id uint) error {
+	return reviewErr(a.reviewer.SendGreeting(ctx, tg, userID, id), CodeStale)
+}
+
 // Skip closes the review of giveaway id without posting, if the rerolled-out count is still
 // rerolled.
 func (a *App) Skip(

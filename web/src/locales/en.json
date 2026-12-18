@@ -78,6 +78,8 @@
   "review.rerolled": "Winner replaced.",
   "review.sendWinners": "Send me the winners",
   "review.winnersSent": "Winners sent to your chat with the bot. Forward them to partners.",
+  "review.sendGreeting": "Send me the winner greeting",
+  "review.greetingSent": "Greeting sent to your chat with the bot. Forward it to each winner.",
   "review.publish": "Publish results",
   "review.publishTitle": "Publish the results?",
   "review.publishText": "The results are posted as a reply to the giveaway post. After that, winners cannot change.",

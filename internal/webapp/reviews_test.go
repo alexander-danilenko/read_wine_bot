@@ -91,31 +91,26 @@ func TestReviewActions(t *testing.T) {
 	}
 }
 
-func TestSendWinners(t *testing.T) {
-	fake := &fakeGiveaways{}
-	mux := newGiveawayMux(t, fake)
+// Both send the caller a message to forward: the winners, and the greeting for them.
+func TestSendToForward(t *testing.T) {
+	for path, action := range map[string]string{
+		"/api/reviews/7/send-winners":  "send winners",
+		"/api/reviews/7/send-greeting": "send greeting",
+	} {
+		fake := &fakeGiveaways{}
+		mux := newGiveawayMux(t, fake)
 
-	if rec := send(
-		t,
-		mux,
-		http.MethodPost,
-		"/api/reviews/7/send-winners",
-		"",
-	); rec.Code != http.StatusNoContent ||
-		fake.lastAction != "send winners" ||
-		fake.userID != 42 {
-		t.Errorf(
-			"send winners: code %d, action %q, user %d",
-			rec.Code,
-			fake.lastAction,
-			fake.userID,
-		)
-	}
+		if rec := send(t, mux, http.MethodPost, path, ""); rec.Code != http.StatusNoContent ||
+			fake.lastAction != action ||
+			fake.userID != 42 {
+			t.Errorf("%s: code %d, action %q, user %d", path, rec.Code, fake.lastAction, fake.userID)
+		}
 
-	fake.err = &giveaway.AppError{Code: giveaway.CodeCannotMessage}
+		fake.err = &giveaway.AppError{Code: giveaway.CodeCannotMessage}
 
-	rec := send(t, mux, http.MethodPost, "/api/reviews/7/send-winners", "")
-	if rec.Code != http.StatusConflict || decodeProblem(t, rec).Code != "cannot_message" {
-		t.Errorf("cannot message: code %d, body %s", rec.Code, rec.Body)
+		rec := send(t, mux, http.MethodPost, path, "")
+		if rec.Code != http.StatusConflict || decodeProblem(t, rec).Code != "cannot_message" {
+			t.Errorf("%s cannot message: code %d, body %s", path, rec.Code, rec.Body)
+		}
 	}
 }

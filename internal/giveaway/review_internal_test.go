@@ -826,5 +826,50 @@ func TestSendWinnersAfterSkip(t *testing.T) {
 	}
 }
 
+// The greeting links the post and its channel; without a readable channel, only the post.
+func TestSendGreeting(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		titles  map[int64]string
+		channel bool
+	}{
+		{"channel read", map[int64]string{drawChannel: "Read Wine"}, true},
+		{"channel unreadable", nil, false},
+	} {
+		store := newFakeReviewStore()
+		store.drawn([]user.User{ann()})
+		rv := newTestReviewer(t, store)
+		tg := newReviewTelegram()
+		tg.titles = tt.titles
+
+		if r := rv.SendGreeting(t.Context(), tg, otherAdmin, reviewID); r.Notice != "" || r.Stale {
+			t.Fatalf("%s: send greeting = %+v, want success", tt.name, r)
+		}
+
+		if len(tg.sent) != 1 || tg.sent[0].chatID != otherAdmin ||
+			!strings.Contains(tg.sent[0].text, postLink(drawChannel, drawPost)) ||
+			strings.Contains(tg.sent[0].text, "Read Wine") != tt.channel {
+			t.Errorf("%s: sent %+v, want one private greeting with the post link", tt.name, tg.sent)
+		}
+	}
+}
+
+// The greeting fails the way the winners list does: refused, or for a giveaway not drawn.
+func TestSendGreetingFails(t *testing.T) {
+	store := newFakeReviewStore()
+	store.drawn([]user.User{ann()})
+	rv := newTestReviewer(t, store)
+	tg := newReviewTelegram()
+	tg.sendFails = 1
+
+	if r := rv.SendGreeting(t.Context(), tg, creatorID, reviewID); r.Notice != i18n.ReviewSendFailed {
+		t.Errorf("refused: send greeting = %+v, want the send-failed notice", r)
+	}
+
+	if r := rv.SendGreeting(t.Context(), tg, creatorID, reviewID+1); r.Notice == "" && !r.Stale {
+		t.Errorf("unknown giveaway: send greeting = %+v, want a failure", r)
+	}
+}
+
 // tags matches HTML tags, to measure the text a message shows.
 var tags = regexp.MustCompile(`<[^>]*>`)

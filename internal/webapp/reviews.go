@@ -44,9 +44,11 @@ type ReviewActions interface {
 	) error
 }
 
-// WinnersSender sends the caller the current winners to forward. *giveaway.App implements it.
+// WinnersSender sends the caller the current winners, and the greeting for them, to forward.
+// *giveaway.App implements it.
 type WinnersSender interface {
 	SendWinners(ctx context.Context, tg giveaway.ReviewTelegramAll, userID int64, id uint) error
+	SendGreeting(ctx context.Context, tg giveaway.ReviewTelegramAll, userID int64, id uint) error
 }
 
 type channelBody struct {
@@ -149,6 +151,13 @@ func (o *Operations) registerReviews(api huma.API) {
 		Summary:       "Send the caller the current winners in a private message, to forward to partners",
 		DefaultStatus: http.StatusNoContent,
 	}, o.sendWinners)
+	huma.Register(api, huma.Operation{
+		OperationID:   "sendGreeting",
+		Method:        http.MethodPost,
+		Path:          "/api/reviews/{id}/send-greeting",
+		Summary:       "Send the caller the greeting in a private message, to forward to each winner",
+		DefaultStatus: http.StatusNoContent,
+	}, o.sendGreeting)
 }
 
 func (o *Operations) getReview(ctx context.Context, in *idInput) (*reviewOutput, error) {
@@ -206,6 +215,19 @@ func (o *Operations) sendWinners(ctx context.Context, in *idInput) (*struct{}, e
 	}
 
 	if err := o.winners.SendWinners(ctx, o.tg, c.User.ID, in.ID); err != nil {
+		return nil, o.apiErr(ctx, err)
+	}
+
+	return &struct{}{}, nil
+}
+
+func (o *Operations) sendGreeting(ctx context.Context, in *idInput) (*struct{}, error) {
+	c, err := caller(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := o.winners.SendGreeting(ctx, o.tg, c.User.ID, in.ID); err != nil {
 		return nil, o.apiErr(ctx, err)
 	}
 

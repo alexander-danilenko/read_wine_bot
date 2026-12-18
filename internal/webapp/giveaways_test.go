@@ -202,6 +202,17 @@ func (f *fakeGiveaways) SendWinners(
 	return f.err
 }
 
+func (f *fakeGiveaways) SendGreeting(
+	_ context.Context,
+	_ giveaway.ReviewTelegramAll,
+	userID int64,
+	_ uint,
+) error {
+	f.userID, f.lastAction = userID, "send greeting"
+
+	return f.err
+}
+
 func (f *fakeGiveaways) act(name string, userID int64) (giveaway.View, error) {
 	f.userID, f.lastAction = userID, name
 

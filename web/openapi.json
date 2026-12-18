@@ -1306,6 +1306,41 @@
         "summary": "Replace one winner with another participant"
       }
     },
+    "/api/reviews/{id}/send-greeting": {
+      "post": {
+        "operationId": "sendGreeting",
+        "parameters": [
+          {
+            "description": "Giveaway ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Giveaway ID",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send the caller the greeting in a private message, to forward to each winner"
+      }
+    },
     "/api/reviews/{id}/send-winners": {
       "post": {
         "operationId": "sendWinners",

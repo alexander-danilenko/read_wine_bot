@@ -289,6 +289,41 @@ func (r *Reviewer) SendWinners(
 	return ReviewReply{Giveaway: g, Results: res}
 }
 
+// SendGreeting sends the user the greeting for the winners of drawn giveaway id in a private
+// message, for them to forward to each winner: it links the post and its channel, or only the
+// post when the channel cannot be read. Nothing in the review changes.
+func (r *Reviewer) SendGreeting(
+	ctx context.Context,
+	tg ReviewTelegramAll,
+	userID int64,
+	id uint,
+) ReviewReply {
+	log := r.log.With("user_id", userID, "giveaway_id", id)
+
+	g, res, reply, ok := r.loadDrawn(ctx, tg, userID, id)
+	if !ok {
+		return reply
+	}
+
+	post := postLink(g.ChatID, g.MessageID)
+	text := r.texts.Text(g.Language, i18n.ReviewGreetingNoChannel, post)
+
+	if ch := channelOf(ctx, tg, log, g.ChatID); ch != nil {
+		text = r.texts.Text(g.Language, i18n.ReviewGreeting, post, channelLink(*ch))
+	}
+
+	// A user's private chat with the bot has the user's ID.
+	if err := tg.SendHTML(ctx, userID, 0, text); err != nil {
+		log.WarnContext(ctx, "send the winner greeting to the admin", "error", err)
+
+		return ReviewReply{Notice: i18n.ReviewSendFailed, Giveaway: g, Results: res}
+	}
+
+	log.InfoContext(ctx, "winner greeting sent to the admin")
+
+	return ReviewReply{Giveaway: g, Results: res}
+}
+
 // load is loadDrawn for results that still wait for review.
 func (r *Reviewer) load(
 	ctx context.Context, tg ReviewTelegram, userID int64, id uint,

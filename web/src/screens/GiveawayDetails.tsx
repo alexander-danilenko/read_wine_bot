@@ -1,4 +1,4 @@
-import { ChevronRight, ExternalLink, Send, Trophy } from "lucide-react";
+import { ChevronRight, ExternalLink, PartyPopper, Send, Trophy } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Giveaway, type Me } from "../api/client";
 import { useT, type TextKey } from "../i18n";
@@ -28,7 +28,7 @@ export default function GiveawayDetails(props: {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [link, setLink] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<"winners" | "greeting">();
 
   if (g.loading && g.data === undefined) {
     return <Loading />;
@@ -70,18 +70,19 @@ export default function GiveawayDetails(props: {
       "details.moved",
     );
 
-  // sendWinners has the bot message the winners to the caller, whose chat links every winner,
-  // with or without a username.
-  const sendWinners = async (): Promise<void> => {
-    setSending(true);
+  // sendToForward has the bot message the caller something to forward: the winners, whose chat links
+  // every winner with or without a username, or the greeting for each winner. A bot message keeps its
+  // links in every Telegram app, which a copied text does not.
+  const sendToForward = async (what: "winners" | "greeting"): Promise<void> => {
+    setSending(what);
     setFailure(undefined);
     try {
-      await must(api.POST("/api/reviews/{id}/send-winners", { params: { path: { id: giveaway.id } } }));
-      notify(t("review.winnersSent"));
+      await must(api.POST(`/api/reviews/{id}/send-${what}`, { params: { path: { id: giveaway.id } } }));
+      notify(t(what === "winners" ? "review.winnersSent" : "review.greetingSent"));
     } catch (err) {
       setFailure(err);
     } finally {
-      setSending(false);
+      setSending(undefined);
     }
   };
 
@@ -137,9 +138,14 @@ export default function GiveawayDetails(props: {
           {t("details.post")}
         </ActionRow>
         {winners.length > 0 && (
-          <ActionRow icon={<Send />} onClick={() => void sendWinners()} busy={sending}>
-            {t("review.sendWinners")}
-          </ActionRow>
+          <>
+            <ActionRow icon={<Send />} onClick={() => void sendToForward("winners")} busy={sending === "winners"}>
+              {t("review.sendWinners")}
+            </ActionRow>
+            <ActionRow icon={<PartyPopper />} onClick={() => void sendToForward("greeting")} busy={sending === "greeting"}>
+              {t("review.sendGreeting")}
+            </ActionRow>
+          </>
         )}
         {changeable && (
           <>
