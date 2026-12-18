@@ -28,9 +28,21 @@ func newUsersMux(t *testing.T, ops *webapp.Operations, users *fakeUsers) *http.S
 		t.Fatal(err)
 	}
 
-	auth := webapp.NewAuth(testToken, users, users, []string{"en", "uk"}, slog.New(slog.DiscardHandler))
+	auth := webapp.NewAuth(
+		testToken,
+		users,
+		users,
+		[]string{"en", "uk"},
+		slog.New(slog.DiscardHandler),
+	)
 
-	return webapp.NewMux(static, auth, ops, webapp.NewPhotos(testToken, nil, slog.New(slog.DiscardHandler)), "test")
+	return webapp.NewMux(
+		static,
+		auth,
+		ops,
+		webapp.NewPhotos(testToken, nil, slog.New(slog.DiscardHandler)),
+		"test",
+	)
 }
 
 // call sends GET path as u (no Authorization header when u is nil) and returns the response.
@@ -50,7 +62,15 @@ func call(t *testing.T, mux http.Handler, path string, u *models.User) *httptest
 
 func TestMe(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
-	ops := webapp.NewOperations(nil, &fakeGiveaways{}, webapp.NewPhotos(testToken, nil, log), nil, testBot, log)
+	ops := webapp.NewOperations(
+		nil,
+		&fakeGiveaways{},
+		&fakeGiveaways{},
+		webapp.NewPhotos(testToken, nil, log),
+		nil,
+		testBot,
+		log,
+	)
 	mux := newTestMux(t, ops, map[int64]string{42: "en"})
 
 	rec := call(t, mux, "/api/me", &models.User{ID: 42, FirstName: "Alice"})

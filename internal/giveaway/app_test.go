@@ -28,7 +28,13 @@ func appFields(s *setup) giveaway.Fields {
 }
 
 // mustCreate creates a giveaway from f as userID and returns it.
-func mustCreate(t *testing.T, s *setup, app *giveaway.App, userID int64, f giveaway.Fields) giveaway.View {
+func mustCreate(
+	t *testing.T,
+	s *setup,
+	app *giveaway.App,
+	userID int64,
+	f giveaway.Fields,
+) giveaway.View {
 	t.Helper()
 
 	v, err := app.Create(t.Context(), s.tg, userID, "en", f)
@@ -151,7 +157,11 @@ func TestAppCreateRejects(t *testing.T) {
 			wantAppError(t, err, tc.wantCode, tc.wantField)
 
 			if s.tg.attached != 0 || len(s.store.rows) != 0 {
-				t.Errorf("attached %d, rows %d, want nothing changed", s.tg.attached, len(s.store.rows))
+				t.Errorf(
+					"attached %d, rows %d, want nothing changed",
+					s.tg.attached,
+					len(s.store.rows),
+				)
 			}
 		})
 	}
@@ -237,7 +247,11 @@ func TestAppGet(t *testing.T) {
 		t.Errorf("another admin's Get = %+v, %v, want the finished giveaway", got, err)
 	}
 
-	elsewhere := publish(t, s.store, &giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: adminID})
+	elsewhere := publish(
+		t,
+		s.store,
+		&giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: adminID},
+	)
 
 	_, err = app.Get(t.Context(), s.tg, adminID, elsewhere.ID)
 	wantAppError(t, err, giveaway.CodeNotFound, "")
@@ -310,7 +324,11 @@ func TestAppCancelAndRestore(t *testing.T) {
 	}
 
 	if cancelled.Status != giveaway.StatusCancelled || s.tg.removed != 1 {
-		t.Errorf("status %q, buttons removed %d, want cancelled and 1", cancelled.Status, s.tg.removed)
+		t.Errorf(
+			"status %q, buttons removed %d, want cancelled and 1",
+			cancelled.Status,
+			s.tg.removed,
+		)
 	}
 
 	// The cancelled giveaway leaves the running list; the creator finds it in the archive.
@@ -374,7 +392,12 @@ func TestAppMove(t *testing.T) {
 	}
 
 	if moved.MessageID != 50 || s.tg.attachedTo != 50 || s.tg.removedFrom != 42 {
-		t.Errorf("moved to %d, attached to %d, removed from %d", moved.MessageID, s.tg.attachedTo, s.tg.removedFrom)
+		t.Errorf(
+			"moved to %d, attached to %d, removed from %d",
+			moved.MessageID,
+			s.tg.attachedTo,
+			s.tg.removedFrom,
+		)
 	}
 
 	other := appFields(s)
@@ -401,14 +424,22 @@ func TestAppListCoversPrimaryChannel(t *testing.T) {
 	other.PostLink = "https://t.me/c/1234567890/43"
 	byB := mustCreate(t, s, app, otherAdminID, other)
 
-	elsewhere := publish(t, s.store, &giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: otherAdminID})
+	elsewhere := publish(
+		t,
+		s.store,
+		&giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: otherAdminID},
+	)
 
 	running, review, err := app.List(t.Context(), s.tg, otherAdminID, 0, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := []uint{byB.ID, byA.ID}; !slices.Equal(pageIDs(running), want) || running.Total != 2 || len(review) != 0 {
+	if want := []uint{
+		byB.ID,
+		byA.ID,
+	}; !slices.Equal(pageIDs(running), want) || running.Total != 2 ||
+		len(review) != 0 {
 		t.Fatalf("B's list = %+v, review %+v, want %v", running, review, want)
 	}
 
@@ -447,7 +478,11 @@ func TestAppArchived(t *testing.T) {
 	s.store.rows[ids[1]].Published, s.store.rows[ids[1]].CancelledAt = false, &s.now
 	s.store.rows[ids[2]].FinishedAt, s.store.rows[ids[2]].CreatedBy = &early, otherAdminID
 
-	elsewhere := publish(t, s.store, &giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: adminID})
+	elsewhere := publish(
+		t,
+		s.store,
+		&giveaway.Giveaway{ChatID: otherChannelID, MessageID: 42, CreatedBy: adminID},
+	)
 	s.store.rows[elsewhere.ID].FinishedAt = &s.now
 
 	for _, tc := range []struct {
@@ -527,7 +562,10 @@ type memberLookup struct {
 	chatID, userID int64
 }
 
-func (f *memberLookup) ChatMember(_ context.Context, chatID, userID int64) (models.ChatMember, error) {
+func (f *memberLookup) ChatMember(
+	_ context.Context,
+	chatID, userID int64,
+) (models.ChatMember, error) {
 	f.chatID, f.userID = chatID, userID
 
 	return f.m, f.err
@@ -545,7 +583,12 @@ func TestAppRole(t *testing.T) {
 	}{
 		{"owner of the primary channel", &memberLookup{m: owner}, giveaway.RoleFull, false},
 		{"not in the primary channel", &memberLookup{m: left}, giveaway.RolePartner, false},
-		{"bot lost the channel (403)", &memberLookup{err: fmt.Errorf("%w, kicked", bot.ErrorForbidden)}, "", true},
+		{
+			"bot lost the channel (403)",
+			&memberLookup{err: fmt.Errorf("%w, kicked", bot.ErrorForbidden)},
+			"",
+			true,
+		},
 		{
 			"bot lost the channel (400)",
 			&memberLookup{err: fmt.Errorf("%w, chat not found", bot.ErrorBadRequest)},
@@ -621,7 +664,8 @@ func TestAppChangesByReadOnlyCreator(t *testing.T) {
 			_, err := change(s, app, v.ID)
 			wantAppError(t, err, giveaway.CodeReadOnly, "")
 
-			if after := *s.store.rows[v.ID]; !reflect.DeepEqual(after, before) || s.tg.removed != 0 {
+			if after := *s.store.rows[v.ID]; !reflect.DeepEqual(after, before) ||
+				s.tg.removed != 0 {
 				t.Errorf("giveaway changed: %+v, buttons removed %d", after, s.tg.removed)
 			}
 		})
@@ -659,14 +703,17 @@ func TestAppFailedRoleLookup(t *testing.T) {
 	reads := map[string]func(*setup, *giveaway.App, uint) error{
 		"list": func(s *setup, app *giveaway.App, _ uint) error {
 			_, _, err := app.List(t.Context(), s.tg, adminID, 0, 10)
+
 			return err
 		},
 		"archived": func(s *setup, app *giveaway.App, _ uint) error {
 			_, err := app.Archived(t.Context(), s.tg, adminID, 0, 10)
+
 			return err
 		},
 		"get": func(s *setup, app *giveaway.App, id uint) error {
 			_, err := app.Get(t.Context(), s.tg, adminID, id)
+
 			return err
 		},
 	}
@@ -696,7 +743,11 @@ func TestAppFailedRoleLookup(t *testing.T) {
 		wantAppError(t, err, giveaway.CodeFailed, "")
 
 		if len(s.store.rows) != 0 || s.tg.attached != 0 {
-			t.Errorf("rows %d, attached %d; want nothing saved or attached", len(s.store.rows), s.tg.attached)
+			t.Errorf(
+				"rows %d, attached %d; want nothing saved or attached",
+				len(s.store.rows),
+				s.tg.attached,
+			)
 		}
 	})
 
@@ -729,7 +780,8 @@ func TestAppFailedRoleLookup(t *testing.T) {
 			_, err := change(s, app, v.ID)
 			wantAppError(t, err, giveaway.CodeFailed, "")
 
-			if after := *s.store.rows[v.ID]; !reflect.DeepEqual(after, before) || s.tg.removed != 0 {
+			if after := *s.store.rows[v.ID]; !reflect.DeepEqual(after, before) ||
+				s.tg.removed != 0 {
 				t.Errorf("giveaway changed: %+v, buttons removed %d", after, s.tg.removed)
 			}
 		})
@@ -762,7 +814,13 @@ func TestAppCanChange(t *testing.T) {
 
 		got, err := app.Get(t.Context(), s.tg, tc.userID, v.ID)
 		if err != nil || got.CanChange != tc.want {
-			t.Errorf("%s: details can_change %v, err %v; want %v", tc.name, got.CanChange, err, tc.want)
+			t.Errorf(
+				"%s: details can_change %v, err %v; want %v",
+				tc.name,
+				got.CanChange,
+				err,
+				tc.want,
+			)
 		}
 
 		page, _, err := app.List(t.Context(), s.tg, tc.userID, 0, 10)
@@ -780,7 +838,8 @@ func TestAppAdminLabel(t *testing.T) {
 	f.AdminLabel = "  Wine of the month  "
 	v := mustCreate(t, s, app, adminID, f)
 
-	if v.AdminLabel != "Wine of the month" || *s.store.rows[v.ID].AdminLabel != "Wine of the month" {
+	if v.AdminLabel != "Wine of the month" ||
+		*s.store.rows[v.ID].AdminLabel != "Wine of the month" {
 		t.Errorf("label %q, want it trimmed in the view and the row", v.AdminLabel)
 	}
 
@@ -803,7 +862,12 @@ func TestAppAdminLabel(t *testing.T) {
 
 	got, err = app.Edit(t.Context(), s.tg, adminID, v.ID, giveaway.Changes{})
 	if err != nil || got.AdminLabel != label {
-		t.Errorf("label %q (err %v) after an edit without it, want %q kept", got.AdminLabel, err, label)
+		t.Errorf(
+			"label %q (err %v) after an edit without it, want %q kept",
+			got.AdminLabel,
+			err,
+			label,
+		)
 	}
 }
 

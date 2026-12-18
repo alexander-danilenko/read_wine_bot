@@ -21,7 +21,10 @@ func NewStore(db *gorm.DB) *Store {
 
 // AddEvent saves e unless the same event is already saved. The subscriber must be in users.
 func (s *Store) AddEvent(ctx context.Context, e Event) error {
-	if err := s.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&e).Error; err != nil {
+	if err := s.db.WithContext(ctx).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&e).
+		Error; err != nil {
 		return fmt.Errorf("add %s event of user %d in chat %d: %w", e.Kind, e.UserID, e.ChatID, err)
 	}
 
@@ -30,7 +33,10 @@ func (s *Store) AddEvent(ctx context.Context, e Event) error {
 
 // AddPost saves p unless the post is already saved.
 func (s *Store) AddPost(ctx context.Context, p Post) error {
-	if err := s.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&p).Error; err != nil {
+	if err := s.db.WithContext(ctx).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(&p).
+		Error; err != nil {
 		return fmt.Errorf("add post %d in chat %d: %w", p.MessageID, p.ChatID, err)
 	}
 
@@ -44,7 +50,9 @@ func (s *Store) SetBotChannel(ctx context.Context, c BotChannel) error {
 		Columns:   []clause.Column{{Name: "chat_id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"bot_is_admin", "changed_at"}),
 		Where: clause.Where{
-			Exprs: []clause.Expression{clause.Expr{SQL: "bot_channels.changed_at <= excluded.changed_at"}},
+			Exprs: []clause.Expression{
+				clause.Expr{SQL: "bot_channels.changed_at <= excluded.changed_at"},
+			},
 		},
 	}).Create(&c).Error
 	if err != nil {

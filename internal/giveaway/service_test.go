@@ -122,7 +122,12 @@ func member(role giveaway.Role) models.ChatMember {
 	}
 }
 
-func (f *fakeTelegram) CanRunGiveaways(context.Context, int64) (bool, error) { return !f.noEdit, nil }
+func (f *fakeTelegram) CanRunGiveaways(
+	context.Context,
+	int64,
+) (bool, error) {
+	return !f.noEdit, nil
+}
 
 func (f *fakeTelegram) AttachButton(_ context.Context, _, messageID int64, label string) error {
 	if f.attachErr != nil {
@@ -155,11 +160,24 @@ func newService(t *testing.T, store *fakeStore) *giveaway.Service {
 		t.Fatal(err)
 	}
 
-	return giveaway.NewService(store, store, texts, time.UTC, time.Now, slog.New(slog.DiscardHandler))
+	return giveaway.NewService(
+		store,
+		store,
+		texts,
+		time.UTC,
+		time.Now,
+		slog.New(slog.DiscardHandler),
+	)
 }
 
 func TestServiceJoin(t *testing.T) {
-	existing := &giveaway.Giveaway{ID: 1, ChatID: channelID, MessageID: 42, Language: "uk", Published: true}
+	existing := &giveaway.Giveaway{
+		ID:        1,
+		ChatID:    channelID,
+		MessageID: 42,
+		Language:  "uk",
+		Published: true,
+	}
 	store := &fakeStore{existing: existing}
 	svc := newService(t, store)
 
@@ -170,18 +188,38 @@ func TestServiceJoin(t *testing.T) {
 		}
 	}
 
-	if got, lang := svc.Join(t.Context(), channelID, 43, fanID); got != giveaway.JoinFailed || lang != "" {
+	if got, lang := svc.Join(
+		t.Context(),
+		channelID,
+		43,
+		fanID,
+	); got != giveaway.JoinFailed ||
+		lang != "" {
 		t.Errorf("Join on a post without a giveaway = %v, %q; want JoinFailed, \"\"", got, lang)
 	}
 
 	existing.Published = false // cancelled: the post keeps a stray button
-	if got, lang := svc.Join(t.Context(), channelID, 42, 7_000_000_003); got != giveaway.JoinFailed || lang != "" {
+
+	if got, lang := svc.Join(
+		t.Context(),
+		channelID,
+		42,
+		7_000_000_003,
+	); got != giveaway.JoinFailed ||
+		lang != "" {
 		t.Errorf("Join on a cancelled giveaway = %v, %q; want JoinFailed, \"\"", got, lang)
 	}
 
 	existing.Published = true
 	store.failOn = "join"
-	if got, lang := svc.Join(t.Context(), channelID, 42, fanID); got != giveaway.JoinFailed || lang != "uk" {
+
+	if got, lang := svc.Join(
+		t.Context(),
+		channelID,
+		42,
+		fanID,
+	); got != giveaway.JoinFailed ||
+		lang != "uk" {
 		t.Errorf("Join with a store error = %v, %q; want JoinFailed, \"uk\"", got, lang)
 	}
 }
@@ -215,7 +253,14 @@ func TestServiceJoinAfterEnd(t *testing.T) {
 				EndsAt: tt.endsAt, FinishedAt: tt.finished,
 			}}
 			now := func() time.Time { return tt.now }
-			svc := giveaway.NewService(store, store, texts, time.UTC, now, slog.New(slog.DiscardHandler))
+			svc := giveaway.NewService(
+				store,
+				store,
+				texts,
+				time.UTC,
+				now,
+				slog.New(slog.DiscardHandler),
+			)
 
 			got, lang := svc.Join(t.Context(), channelID, 42, fanID)
 			if got != tt.want || lang != "uk" {

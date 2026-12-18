@@ -21,14 +21,31 @@ const (
 // errorCodes lists every error code, for the spec's enum. Add new codes here.
 func errorCodes() []string {
 	return []string{
-		CodeUnauthorized, CodeInternal, CodeInvalid,
-		giveaway.CodeNotFound, giveaway.CodeNotYours, giveaway.CodeFinished, giveaway.CodeNotAdmin,
+		CodeUnauthorized,
+		CodeInternal,
+		CodeInvalid,
+		giveaway.CodeNotFound,
+		giveaway.CodeNotYours,
+		giveaway.CodeFinished,
+		giveaway.CodeNotAdmin,
 		giveaway.CodeReadOnly,
-		giveaway.CodeBotNoRights, giveaway.CodePostGone, giveaway.CodeExists, giveaway.CodeTaken,
-		giveaway.CodeInvalidPostLink, giveaway.CodeInvalidEnd, giveaway.CodeEndInPast, giveaway.CodeInvalidWinners,
-		giveaway.CodeInvalidButtonText, giveaway.CodeOtherChannel, giveaway.CodeNotPrimaryChannel, giveaway.CodeDue,
+		giveaway.CodeBotNoRights,
+		giveaway.CodePostGone,
+		giveaway.CodeExists,
+		giveaway.CodeTaken,
+		giveaway.CodeInvalidPostLink,
+		giveaway.CodeInvalidEnd,
+		giveaway.CodeEndInPast,
+		giveaway.CodeInvalidWinners,
+		giveaway.CodeInvalidButtonText,
+		giveaway.CodeOtherChannel,
+		giveaway.CodeNotPrimaryChannel,
+		giveaway.CodeDue,
 		giveaway.CodeStale,
-		giveaway.CodeFailed, giveaway.CodeReviewClosed, giveaway.CodePublishedPartly, giveaway.CodeCannotMessage,
+		giveaway.CodeFailed,
+		giveaway.CodeReviewClosed,
+		giveaway.CodePublishedPartly,
+		giveaway.CodeCannotMessage,
 	}
 }
 
@@ -105,7 +122,9 @@ const securityScheme = "telegramInitData"
 // NewAPI returns the API on mux, with its operations at their full /api/... paths. Huma's own
 // spec, docs and schema routes are off: the spec lives in the repo (web/openapi.json), and
 // the deployed bot does not publish it.
-func NewAPI(mux *http.ServeMux, version string) huma.API { //nolint:ireturn // huma.API is the library's handle
+//
+//nolint:ireturn // huma.API is the library's handle; humago returns no concrete type
+func NewAPI(mux *http.ServeMux, version string) huma.API {
 	huma.NewError = newHumaError
 	huma.DefaultArrayNullable = false // the operations always return lists, never null
 

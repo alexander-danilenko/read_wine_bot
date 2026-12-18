@@ -37,7 +37,11 @@ type fakeGiveaways struct {
 	role       giveaway.Role
 }
 
-func (f *fakeGiveaways) Role(_ context.Context, _ giveaway.MemberReader, userID int64) (giveaway.Role, error) {
+func (f *fakeGiveaways) Role(
+	_ context.Context,
+	_ giveaway.MemberReader,
+	userID int64,
+) (giveaway.Role, error) {
 	f.userID = userID
 
 	return f.role, f.err
@@ -54,7 +58,11 @@ func (f *fakeGiveaways) List(
 	return giveaway.Page{Views: []giveaway.View{f.view}, Total: 21}, nil, f.err
 }
 
-func (f *fakeGiveaways) Channels(context.Context, giveaway.ChannelReader, ...[]giveaway.View) []giveaway.Channel {
+func (f *fakeGiveaways) Channels(
+	context.Context,
+	giveaway.ChannelReader,
+	...[]giveaway.View,
+) []giveaway.Channel {
 	return nil
 }
 
@@ -74,7 +82,12 @@ func (f *fakeGiveaways) Archived(
 	return giveaway.Page{Views: []giveaway.View{f.view}, Total: 21}, f.err
 }
 
-func (f *fakeGiveaways) Get(_ context.Context, _ giveaway.MemberReader, userID int64, _ uint) (giveaway.View, error) {
+func (f *fakeGiveaways) Get(
+	_ context.Context,
+	_ giveaway.MemberReader,
+	userID int64,
+	_ uint,
+) (giveaway.View, error) {
 	f.userID = userID
 
 	return f.view, f.err
@@ -108,15 +121,30 @@ func (f *fakeGiveaways) Move(
 	return f.view, f.err
 }
 
-func (f *fakeGiveaways) Cancel(_ context.Context, _ giveaway.AppTelegram, userID int64, _ uint) (giveaway.View, error) {
+func (f *fakeGiveaways) Cancel(
+	_ context.Context,
+	_ giveaway.AppTelegram,
+	userID int64,
+	_ uint,
+) (giveaway.View, error) {
 	return f.act("cancel", userID)
 }
 
-func (f *fakeGiveaways) Restore(_ context.Context, _ giveaway.Telegram, userID int64, _ uint) (giveaway.View, error) {
+func (f *fakeGiveaways) Restore(
+	_ context.Context,
+	_ giveaway.Telegram,
+	userID int64,
+	_ uint,
+) (giveaway.View, error) {
 	return f.act("restore", userID)
 }
 
-func (f *fakeGiveaways) FinishNow(_ context.Context, _ giveaway.Telegram, userID int64, _ uint) (giveaway.View, error) {
+func (f *fakeGiveaways) FinishNow(
+	_ context.Context,
+	_ giveaway.Telegram,
+	userID int64,
+	_ uint,
+) (giveaway.View, error) {
 	return f.act("finish-now", userID)
 }
 
@@ -163,7 +191,12 @@ func (f *fakeGiveaways) Skip(
 	return f.err
 }
 
-func (f *fakeGiveaways) SendWinners(_ context.Context, _ giveaway.ReviewTelegramAll, userID int64, _ uint) error {
+func (f *fakeGiveaways) SendWinners(
+	_ context.Context,
+	_ giveaway.ReviewTelegramAll,
+	userID int64,
+	_ uint,
+) error {
 	f.userID, f.lastAction = userID, "send winners"
 
 	return f.err
@@ -180,6 +213,7 @@ func newGiveawayMux(t *testing.T, fake *fakeGiveaways) *http.ServeMux {
 
 	ops := webapp.NewOperations(
 		nil,
+		fake,
 		fake,
 		webapp.NewPhotos(testToken, nil, slog.New(slog.DiscardHandler)),
 		&fakeUsers{},
@@ -221,15 +255,31 @@ func TestCreateGiveaway(t *testing.T) {
 	}}
 	mux := newGiveawayMux(t, fake)
 
-	rec := send(t, mux, http.MethodPost, "/api/giveaways",
-		`{"post_link":"https://t.me/c/1/42","ends_at":"2026-12-01T20:00","winners":2,"button_text":"Join"}`)
+	rec := send(
+		t,
+		mux,
+		http.MethodPost,
+		"/api/giveaways",
+		`{"post_link":"https://t.me/c/1/42","ends_at":"2026-12-01T20:00","winners":2,"button_text":"Join"}`,
+	)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("code = %d, body %s", rec.Code, rec.Body)
 	}
 
-	want := giveaway.Fields{PostLink: "https://t.me/c/1/42", EndsAt: "2026-12-01T20:00", Winners: 2, ButtonText: "Join"}
+	want := giveaway.Fields{
+		PostLink:   "https://t.me/c/1/42",
+		EndsAt:     "2026-12-01T20:00",
+		Winners:    2,
+		ButtonText: "Join",
+	}
 	if fake.fields != want || fake.userID != 42 || fake.lang != "uk" {
-		t.Errorf("Create got %+v as %d in %q, want %+v as 42 in uk", fake.fields, fake.userID, fake.lang, want)
+		t.Errorf(
+			"Create got %+v as %d in %q, want %+v as 42 in uk",
+			fake.fields,
+			fake.userID,
+			fake.lang,
+			want,
+		)
 	}
 
 	var got struct {
@@ -257,8 +307,11 @@ func TestGiveawayErrors(t *testing.T) {
 		wantField string
 	}{
 		{
-			name:      "field problem",
-			err:       &giveaway.AppError{Code: giveaway.CodeNotAdmin, Field: giveaway.FieldPostLink},
+			name: "field problem",
+			err: &giveaway.AppError{
+				Code:  giveaway.CodeNotAdmin,
+				Field: giveaway.FieldPostLink,
+			},
 			wantCode:  http.StatusForbidden,
 			wantError: "not_admin",
 			wantField: "post_link",
@@ -269,7 +322,12 @@ func TestGiveawayErrors(t *testing.T) {
 			wantCode:  404,
 			wantError: "not_found",
 		},
-		{name: "stale", err: &giveaway.AppError{Code: giveaway.CodeStale}, wantCode: 409, wantError: "stale"},
+		{
+			name:      "stale",
+			err:       &giveaway.AppError{Code: giveaway.CodeStale},
+			wantCode:  409,
+			wantError: "stale",
+		},
 		{
 			name:      "read-only admin",
 			err:       &giveaway.AppError{Code: giveaway.CodeReadOnly},
@@ -277,13 +335,21 @@ func TestGiveawayErrors(t *testing.T) {
 			wantError: "read_only",
 		},
 		{
-			name:      "invalid winners",
-			err:       &giveaway.AppError{Code: giveaway.CodeInvalidWinners, Field: giveaway.FieldWinners},
+			name: "invalid winners",
+			err: &giveaway.AppError{
+				Code:  giveaway.CodeInvalidWinners,
+				Field: giveaway.FieldWinners,
+			},
 			wantCode:  422,
 			wantError: "invalid_winners",
 			wantField: "winners",
 		},
-		{name: "database down", err: context.DeadlineExceeded, wantCode: 500, wantError: "internal"},
+		{
+			name:      "database down",
+			err:       context.DeadlineExceeded,
+			wantCode:  500,
+			wantError: "internal",
+		},
 	}
 
 	for _, tc := range tests {
@@ -331,7 +397,13 @@ func TestEditGiveawayPartial(t *testing.T) {
 	fake := &fakeGiveaways{}
 	mux := newGiveawayMux(t, fake)
 
-	if rec := send(t, mux, http.MethodPatch, "/api/giveaways/7", `{"winners":3}`); rec.Code != http.StatusOK {
+	if rec := send(
+		t,
+		mux,
+		http.MethodPatch,
+		"/api/giveaways/7",
+		`{"winners":3}`,
+	); rec.Code != http.StatusOK {
 		t.Fatalf("code = %d, body %s", rec.Code, rec.Body)
 	}
 
@@ -377,7 +449,13 @@ func checkListPage(t *testing.T, path string) {
 		t.Errorf("%s: body %s, want one giveaway, total 21 and no more", path, rec.Body)
 	}
 
-	if rec := send(t, mux, http.MethodGet, path+"?limit=101", ""); rec.Code != http.StatusUnprocessableEntity {
+	if rec := send(
+		t,
+		mux,
+		http.MethodGet,
+		path+"?limit=101",
+		"",
+	); rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("%s: limit 101 code = %d, want 422", path, rec.Code)
 	}
 }
@@ -403,7 +481,13 @@ func TestGiveawayRoutes(t *testing.T) {
 		}
 
 		if fake.lastAction != tc.wantAction {
-			t.Errorf("%s %s: action %q, want %q", tc.method, tc.path, fake.lastAction, tc.wantAction)
+			t.Errorf(
+				"%s %s: action %q, want %q",
+				tc.method,
+				tc.path,
+				fake.lastAction,
+				tc.wantAction,
+			)
 		}
 	}
 
@@ -438,7 +522,12 @@ func TestGiveawayAdminLabel(t *testing.T) {
 	}
 
 	rec = send(t, mux, http.MethodPatch, "/api/giveaways/7", `{"admin_label":""}`)
-	if rec.Code != http.StatusOK || fake.changes.AdminLabel == nil || *fake.changes.AdminLabel != "" {
-		t.Errorf("code = %d, changes = %+v, want an empty label to clear it", rec.Code, fake.changes)
+	if rec.Code != http.StatusOK || fake.changes.AdminLabel == nil ||
+		*fake.changes.AdminLabel != "" {
+		t.Errorf(
+			"code = %d, changes = %+v, want an empty label to clear it",
+			rec.Code,
+			fake.changes,
+		)
 	}
 }

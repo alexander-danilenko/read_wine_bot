@@ -47,7 +47,10 @@ func descriptions() []string {
 func Open(ctx context.Context, url string) (*gorm.DB, error) {
 	// Errors come back as return values, so GORM's own logger stays silent. TranslateError
 	// turns a unique violation into gorm.ErrDuplicatedKey, which stores compare with errors.Is.
-	conn, err := gorm.Open(postgres.Open(url), &gorm.Config{Logger: logger.Discard, TranslateError: true})
+	conn, err := gorm.Open(
+		postgres.Open(url),
+		&gorm.Config{Logger: logger.Discard, TranslateError: true},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}

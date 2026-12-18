@@ -89,8 +89,14 @@ func NewEditor(
 	primary int64,
 ) *Editor {
 	return &Editor{
-		svc: svc, giveaways: giveaways, writer: writer, mover: mover, pending: pending, counter: counter,
-		archived: archived, primary: primary,
+		svc:       svc,
+		giveaways: giveaways,
+		writer:    writer,
+		mover:     mover,
+		pending:   pending,
+		counter:   counter,
+		archived:  archived,
+		primary:   primary,
 	}
 }
 
@@ -114,7 +120,16 @@ func (e *Editor) FinishNow(ctx context.Context, tg Telegram, userID int64, id ui
 	}
 
 	if err != nil {
-		e.svc.log.ErrorContext(ctx, "finish giveaway now", "user_id", userID, "giveaway_id", id, "error", err)
+		e.svc.log.ErrorContext(
+			ctx,
+			"finish giveaway now",
+			"user_id",
+			userID,
+			"giveaway_id",
+			id,
+			"error",
+			err,
+		)
 
 		return Reply{Notice: i18n.EditFailed}
 	}
@@ -125,7 +140,13 @@ func (e *Editor) FinishNow(ctx context.Context, tg Telegram, userID int64, id ui
 // Cancel takes the join button off the post of the published giveaway id and marks it
 // cancelled, keeping its participants. The button goes first: if the database then fails,
 // a second cancel finds the post without a button and completes.
-func (e *Editor) Cancel(ctx context.Context, tg Telegram, rm ButtonRemover, userID int64, id uint) Reply {
+func (e *Editor) Cancel(
+	ctx context.Context,
+	tg Telegram,
+	rm ButtonRemover,
+	userID int64,
+	id uint,
+) Reply {
 	log := e.svc.log.With("user_id", userID, "giveaway_id", id)
 
 	g, r, ok := e.load(ctx, tg, userID, id)
@@ -210,7 +231,12 @@ func attachFailure(err error) i18n.Key {
 }
 
 // save writes the changed fields of g, the post first when its button text changed.
-func (e *Editor) save(ctx context.Context, tg Telegram, log *slog.Logger, g, changed Giveaway) Reply {
+func (e *Editor) save(
+	ctx context.Context,
+	tg Telegram,
+	log *slog.Logger,
+	g, changed Giveaway,
+) Reply {
 	if g.Published && changed.ButtonText != g.ButtonText {
 		if err := tg.AttachButton(ctx, g.ChatID, g.MessageID, changed.ButtonText); err != nil {
 			log.WarnContext(ctx, "change join button text", "error", err)
@@ -219,7 +245,14 @@ func (e *Editor) save(ctx context.Context, tg Telegram, log *slog.Logger, g, cha
 		}
 	}
 
-	err := e.writer.SaveFields(ctx, g.ID, changed.EndsAt, changed.Winners, changed.ButtonText, changed.AdminLabel)
+	err := e.writer.SaveFields(
+		ctx,
+		g.ID,
+		changed.EndsAt,
+		changed.Winners,
+		changed.ButtonText,
+		changed.AdminLabel,
+	)
 	if errors.Is(err, ErrNotFound) {
 		return Reply{Notice: i18n.EditFinished}
 	}
@@ -236,14 +269,28 @@ func (e *Editor) save(ctx context.Context, tg Telegram, log *slog.Logger, g, cha
 // load reads giveaway id and checks that the user may change it. A giveaway outside the
 // primary channel is not found. On failure it returns the Reply that names the failed check,
 // and false.
-func (e *Editor) load(ctx context.Context, tg Telegram, userID int64, id uint) (Giveaway, Reply, bool) {
+func (e *Editor) load(
+	ctx context.Context,
+	tg Telegram,
+	userID int64,
+	id uint,
+) (Giveaway, Reply, bool) {
 	g, err := e.giveaways.ByID(ctx, id)
 	if errors.Is(err, ErrNotFound) {
 		return Giveaway{}, Reply{Notice: i18n.EditNotFound}, false
 	}
 
 	if err != nil {
-		e.svc.log.ErrorContext(ctx, "read giveaway to edit", "user_id", userID, "giveaway_id", id, "error", err)
+		e.svc.log.ErrorContext(
+			ctx,
+			"read giveaway to edit",
+			"user_id",
+			userID,
+			"giveaway_id",
+			id,
+			"error",
+			err,
+		)
 
 		return Giveaway{}, Reply{Notice: i18n.EditFailed}, false
 	}
@@ -327,7 +374,12 @@ func (e *Editor) checkTarget(
 // post the bot cannot edit leaves the giveaway where it was, and comes off the old post last;
 // a button left behind there joins nothing.
 func (e *Editor) moveTo(
-	ctx context.Context, tg Telegram, rm ButtonRemover, log *slog.Logger, g Giveaway, messageID int64,
+	ctx context.Context,
+	tg Telegram,
+	rm ButtonRemover,
+	log *slog.Logger,
+	g Giveaway,
+	messageID int64,
 ) (i18n.Key, bool) {
 	if g.Published {
 		if err := tg.AttachButton(ctx, g.ChatID, messageID, e.label(g)); err != nil {
@@ -362,13 +414,28 @@ func (e *Editor) moveTo(
 
 // removeButton takes the join button of the published g off post messageID of its channel.
 // A failure only leaves a button that joins nothing, so it is logged, not reported.
-func (e *Editor) removeButton(ctx context.Context, rm ButtonRemover, log *slog.Logger, g Giveaway, messageID int64) {
+func (e *Editor) removeButton(
+	ctx context.Context,
+	rm ButtonRemover,
+	log *slog.Logger,
+	g Giveaway,
+	messageID int64,
+) {
 	if !g.Published {
 		return
 	}
 
 	if err := rm.RemoveButton(ctx, g.ChatID, messageID); err != nil {
-		log.WarnContext(ctx, "remove join button", "giveaway_id", g.ID, "post", messageID, "error", err)
+		log.WarnContext(
+			ctx,
+			"remove join button",
+			"giveaway_id",
+			g.ID,
+			"post",
+			messageID,
+			"error",
+			err,
+		)
 	}
 }
 

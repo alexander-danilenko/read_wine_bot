@@ -168,9 +168,21 @@ func discard(ctx context.Context, b *bot.Bot, log *slog.Logger, chatID int64, me
 		return
 	}
 
-	_, err = b.EditMessageReplyMarkup(ctx, &bot.EditMessageReplyMarkupParams{ChatID: chatID, MessageID: messageID})
+	_, err = b.EditMessageReplyMarkup(
+		ctx,
+		&bot.EditMessageReplyMarkupParams{ChatID: chatID, MessageID: messageID},
+	)
 	if err != nil && !isNotModified(err) && !isGone(err) {
-		log.WarnContext(ctx, "discard message", "chat_id", chatID, "message_id", messageID, "error", err)
+		log.WarnContext(
+			ctx,
+			"discard message",
+			"chat_id",
+			chatID,
+			"message_id",
+			messageID,
+			"error",
+			err,
+		)
 	}
 }
 
@@ -191,5 +203,6 @@ func isGone(err error) bool {
 
 // isNotModified reports whether err says the message already looks as asked.
 func isNotModified(err error) bool {
-	return errors.Is(err, bot.ErrorBadRequest) && strings.Contains(err.Error(), "message is not modified")
+	return errors.Is(err, bot.ErrorBadRequest) &&
+		strings.Contains(err.Error(), "message is not modified")
 }

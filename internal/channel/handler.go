@@ -54,13 +54,27 @@ func MemberHandler(events Events, profiles Profiles, log *slog.Logger) bot.Handl
 			return
 		}
 
-		e := Event{ChatID: upd.Chat.ID, UserID: subscriber.ID, Kind: kind, HappenedAt: time.Unix(int64(upd.Date), 0)}
+		e := Event{
+			ChatID:     upd.Chat.ID,
+			UserID:     subscriber.ID,
+			Kind:       kind,
+			HappenedAt: time.Unix(int64(upd.Date), 0),
+		}
 		if kind == Joined && upd.InviteLink != nil {
 			e.InviteLink, e.InviteLinkName = upd.InviteLink.InviteLink, upd.InviteLink.Name
 		}
 
 		if err := events.AddEvent(ctx, e); err != nil {
-			log.ErrorContext(ctx, "record membership event", "user_id", subscriber.ID, "kind", kind, "error", err)
+			log.ErrorContext(
+				ctx,
+				"record membership event",
+				"user_id",
+				subscriber.ID,
+				"kind",
+				kind,
+				"error",
+				err,
+			)
 		}
 	}
 }
@@ -75,7 +89,11 @@ func PostHandler(posts Posts, log *slog.Logger) bot.HandlerFunc {
 			return
 		}
 
-		p := Post{ChatID: msg.Chat.ID, MessageID: int64(msg.ID), PostedAt: time.Unix(int64(msg.Date), 0)}
+		p := Post{
+			ChatID:    msg.Chat.ID,
+			MessageID: int64(msg.ID),
+			PostedAt:  time.Unix(int64(msg.Date), 0),
+		}
 		if err := posts.AddPost(ctx, p); err != nil {
 			log.ErrorContext(ctx, "record channel post", "message_id", msg.ID, "error", err)
 		}
@@ -123,7 +141,9 @@ func classify(old, upd models.ChatMember) (Kind, bool) {
 // Subscribed reports whether the status counts the user among the channel's subscribers.
 func Subscribed(m models.ChatMember) bool {
 	switch m.Type {
-	case models.ChatMemberTypeOwner, models.ChatMemberTypeAdministrator, models.ChatMemberTypeMember:
+	case models.ChatMemberTypeOwner,
+		models.ChatMemberTypeAdministrator,
+		models.ChatMemberTypeMember:
 		return true
 	case models.ChatMemberTypeRestricted:
 		return m.Restricted != nil && m.Restricted.IsMember

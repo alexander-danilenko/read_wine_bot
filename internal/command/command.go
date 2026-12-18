@@ -22,7 +22,13 @@ const Start = "start"
 // Sender sends the one message with buttons in a user's private chat. *keyboard.Tracker
 // implements it.
 type Sender interface {
-	SendHTML(ctx context.Context, b *bot.Bot, userID int64, text string, rows [][]models.InlineKeyboardButton)
+	SendHTML(
+		ctx context.Context,
+		b *bot.Bot,
+		userID int64,
+		text string,
+		rows [][]models.InlineKeyboardButton,
+	)
 }
 
 // Channel returns the title and username of the primary channel, read from Telegram on every
@@ -33,7 +39,12 @@ type Channel func(ctx context.Context, b *bot.Bot) (title, username string, err 
 // channel, the bot's version, so the owner can see which build is deployed, and a button that
 // opens the Mini App at appURL. When the channel cannot be read, the greeting leaves it out.
 func StartHandler(
-	texts *i18n.Catalog, langs language.Reader, kb Sender, channel Channel, appURL, version string, log *slog.Logger,
+	texts *i18n.Catalog,
+	langs language.Reader,
+	kb Sender,
+	channel Channel,
+	appURL, version string,
+	log *slog.Logger,
 ) bot.HandlerFunc {
 	return func(ctx context.Context, b *bot.Bot, update *models.Update) {
 		msg := update.Message
@@ -44,6 +55,7 @@ func StartHandler(
 		lang := language.UserLanguage(ctx, langs, log, msg.From)
 
 		greeting := texts.Text(lang, i18n.GreetingPlain)
+
 		if title, username, err := channel(ctx, b); err != nil {
 			log.ErrorContext(ctx, "read primary channel for the greeting", "error", err)
 		} else {

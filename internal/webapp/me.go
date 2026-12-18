@@ -119,7 +119,10 @@ type myChannelsInput struct {
 	AsPartner bool `doc:"List the channels as a partner sees them, whatever the caller's role" query:"as_partner"`
 }
 
-func (o *Operations) myChannels(ctx context.Context, in *myChannelsInput) (*myChannelsOutput, error) {
+func (o *Operations) myChannels(
+	ctx context.Context,
+	in *myChannelsInput,
+) (*myChannelsOutput, error) {
 	c, err := caller(ctx)
 	if err != nil {
 		return nil, err

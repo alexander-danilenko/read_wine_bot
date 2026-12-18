@@ -37,7 +37,7 @@ type fakeAPI struct {
 
 func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	//nolint:gosec // G120: test server; MaxBytesReader above caps the body
+
 	// A method without parameters, such as getMe, sends no form.
 	if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -46,6 +46,7 @@ func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	form := map[string]string{}
+
 	if r.MultipartForm != nil {
 		for key, values := range r.MultipartForm.Value {
 			form[key] = values[0]
@@ -96,7 +97,9 @@ func fakeResult(method string, sends int) string {
 		// Every post link resolves to the test channel.
 		return `{"id":-1001234567890,"type":"channel"}`
 	default:
-		return `{"message_id":` + strconv.Itoa(sends) + `,"date":0,"chat":{"id":1,"type":"private"}}`
+		return `{"message_id":` + strconv.Itoa(
+			sends,
+		) + `,"date":0,"chat":{"id":1,"type":"private"}}`
 	}
 }
 
@@ -130,7 +133,11 @@ func newHandlerSetup(t *testing.T) *handlerSetup {
 	s := newSetup(t)
 
 	return &handlerSetup{
-		setup: s, api: api, bot: b, kb: keyboard.NewTracker(s.users, slog.New(slog.DiscardHandler)), texts: texts,
+		setup: s,
+		api:   api,
+		bot:   b,
+		kb:    keyboard.NewTracker(s.users, slog.New(slog.DiscardHandler)),
+		texts: texts,
 	}
 }
 

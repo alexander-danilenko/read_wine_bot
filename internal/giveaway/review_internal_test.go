@@ -39,7 +39,10 @@ type fakeReviewStore struct {
 }
 
 func newFakeReviewStore() *fakeReviewStore {
-	return &fakeReviewStore{giveaways: map[uint]*Giveaway{}, participants: map[uint][]*participant{}}
+	return &fakeReviewStore{
+		giveaways:    map[uint]*Giveaway{},
+		participants: map[uint][]*participant{},
+	}
 }
 
 func (f *fakeReviewStore) ByID(_ context.Context, id uint) (Giveaway, error) {
@@ -169,12 +172,22 @@ func (f *fakeReviewStore) ReleaseResults(_ context.Context, id uint) error {
 func (f *fakeReviewStore) drawn(winners []user.User, others ...user.User) {
 	now := time.Now()
 	f.giveaways[reviewID] = &Giveaway{
-		ID: reviewID, ChatID: drawChannel, MessageID: drawPost, CreatedBy: creatorID,
-		Language: "en", Winners: max(1, len(winners)), Published: true, FinishedAt: &now, ResultsPending: true,
+		ID:             reviewID,
+		ChatID:         drawChannel,
+		MessageID:      drawPost,
+		CreatedBy:      creatorID,
+		Language:       "en",
+		Winners:        max(1, len(winners)),
+		Published:      true,
+		FinishedAt:     &now,
+		ResultsPending: true,
 	}
 
 	for i, u := range winners {
-		f.participants[reviewID] = append(f.participants[reviewID], &participant{user: u, winner: true, place: i + 1})
+		f.participants[reviewID] = append(
+			f.participants[reviewID],
+			&participant{user: u, winner: true, place: i + 1},
+		)
 	}
 
 	for _, u := range others {
@@ -255,20 +268,35 @@ type fakeReviewTelegram struct {
 	attempts  int
 }
 
-func (f *fakeReviewTelegram) ChatMember(_ context.Context, _, userID int64) (models.ChatMember, error) {
+func (f *fakeReviewTelegram) ChatMember(
+	_ context.Context,
+	_, userID int64,
+) (models.ChatMember, error) {
 	switch f.admins[userID] {
 	case RoleFull:
-		return admin(models.ChatMemberAdministrator{CanPostMessages: true, CanEditMessages: true}), f.adminErr
+		return admin(
+			models.ChatMemberAdministrator{CanPostMessages: true, CanEditMessages: true},
+		), f.adminErr
 	case RoleReadOnly:
 		return admin(models.ChatMemberAdministrator{}), f.adminErr
 	case RolePartner:
-		return models.ChatMember{Type: models.ChatMemberTypeLeft, Left: &models.ChatMemberLeft{}}, f.adminErr
+		return models.ChatMember{
+			Type: models.ChatMemberTypeLeft,
+			Left: &models.ChatMemberLeft{},
+		}, f.adminErr
 	default:
-		return models.ChatMember{Type: models.ChatMemberTypeLeft, Left: &models.ChatMemberLeft{}}, f.adminErr
+		return models.ChatMember{
+			Type: models.ChatMemberTypeLeft,
+			Left: &models.ChatMemberLeft{},
+		}, f.adminErr
 	}
 }
 
-func (f *fakeReviewTelegram) SendHTML(ctx context.Context, chatID, replyTo int64, text string) error {
+func (f *fakeReviewTelegram) SendHTML(
+	ctx context.Context,
+	chatID, replyTo int64,
+	text string,
+) error {
 	f.attempts++
 	if f.attempts == f.sendFails {
 		return errDraw
@@ -366,7 +394,10 @@ func TestRerollKeepsPlaceAndNeverPicksRerolledOut(t *testing.T) {
 	rv.Reroll(t.Context(), tg, creatorID, reviewID, cid().TelegramID)
 
 	if got := winnerIDs(t, store); got[1] != dan().TelegramID {
-		t.Errorf("winner 1 after second reroll = %d, want Dan, the only eligible participant", got[1])
+		t.Errorf(
+			"winner 1 after second reroll = %d, want Dan, the only eligible participant",
+			got[1],
+		)
 	}
 }
 
@@ -521,7 +552,13 @@ func TestPublishPartlyPosted(t *testing.T) {
 	tg := newAdmins()
 	tg.sendFails = 2
 
-	if r := rv.Publish(t.Context(), tg, creatorID, reviewID, 0); r.Notice != i18n.ReviewPublishedPartly {
+	if r := rv.Publish(
+		t.Context(),
+		tg,
+		creatorID,
+		reviewID,
+		0,
+	); r.Notice != i18n.ReviewPublishedPartly {
 		t.Errorf("publish = %+v, want the partly-posted notice", r)
 	}
 
@@ -600,8 +637,17 @@ func TestReviewAccess(t *testing.T) {
 				}
 			}
 
-			if got := winnerIDs(t, store); got[1] != ann().TelegramID || !store.pending(t) || len(tt.tg.sent) != 0 {
-				t.Errorf("state changed: winners %v, pending %v, sent %d", got, store.pending(t), len(tt.tg.sent))
+			if got := winnerIDs(
+				t,
+				store,
+			); got[1] != ann().TelegramID || !store.pending(t) ||
+				len(tt.tg.sent) != 0 {
+				t.Errorf(
+					"state changed: winners %v, pending %v, sent %d",
+					got,
+					store.pending(t),
+					len(tt.tg.sent),
+				)
 			}
 		})
 	}
@@ -612,6 +658,7 @@ const fanUser int64 = 7_000_000_002
 func TestRerollFilterErrorChangesNothing(t *testing.T) {
 	store := newFakeReviewStore()
 	store.drawn([]user.User{ann()}, cid())
+
 	failing := func(context.Context, Giveaway, user.User) (bool, error) { return false, errDraw }
 	rv, logs := newLoggedReviewer(t, store, failing, noShuffle)
 
@@ -638,6 +685,7 @@ func TestPublishRacingAnotherAdminsRerollIsStale(t *testing.T) {
 	// Admin B's reroll lands after admin A's publish passed its own check and before the claim.
 	store.onClaim = func() {
 		store.onClaim = nil
+
 		rv.Reroll(t.Context(), tg, otherAdmin, reviewID, bob().TelegramID)
 	}
 
@@ -662,8 +710,16 @@ func TestUserLinkPrefersUsername(t *testing.T) {
 		u    user.User
 		want string
 	}{
-		{"username", user.User{TelegramID: 1, FirstName: "Ann", Username: "ann"}, `<a href="https://t.me/ann">Ann</a>`},
-		{"no username", user.User{TelegramID: 2, FirstName: "Bob"}, `<a href="tg://user?id=2">Bob</a>`},
+		{
+			"username",
+			user.User{TelegramID: 1, FirstName: "Ann", Username: "ann"},
+			`<a href="https://t.me/ann">Ann</a>`,
+		},
+		{
+			"no username",
+			user.User{TelegramID: 2, FirstName: "Bob"},
+			`<a href="tg://user?id=2">Bob</a>`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -690,7 +746,10 @@ func TestSendWinnersMessagesTheCaller(t *testing.T) {
 	if len(tg.sent) != 1 || tg.sent[0].chatID != otherAdmin || tg.sent[0].replyTo != 0 ||
 		!strings.Contains(tg.sent[0].text, postLink(drawChannel, drawPost)) ||
 		!strings.HasSuffix(tg.sent[0].text, "\n\n"+wantLines) {
-		t.Errorf("sent %+v, want one private message linking the post, then Ann and Bob by ID", tg.sent)
+		t.Errorf(
+			"sent %+v, want one private message linking the post, then Ann and Bob by ID",
+			tg.sent,
+		)
 	}
 
 	if !store.pending(t) {
@@ -706,7 +765,12 @@ func TestSendWinnersRefused(t *testing.T) {
 	tg := newAdmins()
 	tg.sendFails = 1
 
-	if r := rv.SendWinners(t.Context(), tg, creatorID, reviewID); r.Notice != i18n.ReviewSendFailed {
+	if r := rv.SendWinners(
+		t.Context(),
+		tg,
+		creatorID,
+		reviewID,
+	); r.Notice != i18n.ReviewSendFailed {
 		t.Errorf("send winners = %+v, want the send-failed notice", r)
 	}
 }
@@ -732,13 +796,20 @@ func TestSendWinnersSplitsLongList(t *testing.T) {
 	links := 0
 	for _, m := range tg.sent {
 		links += strings.Count(m.text, "tg://user?id=")
-		if visible := utf16Len(html.UnescapeString(tags.ReplaceAllString(m.text, ""))); visible > maxMessageLen {
+		if visible := utf16Len(
+			html.UnescapeString(tags.ReplaceAllString(m.text, "")),
+		); visible > maxMessageLen {
 			t.Errorf("message shows %d code units, want at most %d", visible, maxMessageLen)
 		}
 	}
 
 	if len(tg.sent) < 2 || links != maxWinners {
-		t.Errorf("sent %d messages with %d links, want several messages with %d links", len(tg.sent), links, maxWinners)
+		t.Errorf(
+			"sent %d messages with %d links, want several messages with %d links",
+			len(tg.sent),
+			links,
+			maxWinners,
+		)
 	}
 }
 

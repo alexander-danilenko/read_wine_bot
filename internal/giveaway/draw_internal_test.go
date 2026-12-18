@@ -201,7 +201,11 @@ func TestDrawSkipsGiveawayNoLongerDue(t *testing.T) {
 	d.drawDue(t.Context(), tg)
 
 	if tg.removed != 0 || len(tg.reviews) != 0 {
-		t.Errorf("announced a giveaway that was not finished: removed %d, reviews %d", tg.removed, len(tg.reviews))
+		t.Errorf(
+			"announced a giveaway that was not finished: removed %d, reviews %d",
+			tg.removed,
+			len(tg.reviews),
+		)
 	}
 
 	if strings.Contains(logs.String(), "level=ERROR") {
@@ -260,7 +264,10 @@ func TestDrawSendsReview(t *testing.T) {
 }
 
 func TestDrawSendsReviewDespiteButtonError(t *testing.T) {
-	store := &fakeDrawStore{due: []Giveaway{dueGiveaway(1, 1)}, candidates: map[uint][]user.User{1: users(5)}}
+	store := &fakeDrawStore{
+		due:        []Giveaway{dueGiveaway(1, 1)},
+		candidates: map[uint][]user.User{1: users(5)},
+	}
 	tg := &fakeAnnouncer{removeErr: errDraw}
 	d, logs := newDrawer(t, store, AcceptAll, noShuffle)
 
@@ -276,7 +283,10 @@ func TestDrawSendsReviewDespiteButtonError(t *testing.T) {
 }
 
 func TestDrawSendsReviewAfterCancel(t *testing.T) {
-	store := &fakeDrawStore{due: []Giveaway{dueGiveaway(1, 1)}, candidates: map[uint][]user.User{1: users(5)}}
+	store := &fakeDrawStore{
+		due:        []Giveaway{dueGiveaway(1, 1)},
+		candidates: map[uint][]user.User{1: users(5)},
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	// Shutdown arrives while the winners are being picked, so after Due and before the
 	// review.
@@ -363,6 +373,7 @@ func TestResultMessagesSplitLongResults(t *testing.T) {
 	rv := newTestReviewer(t, newFakeReviewStore())
 
 	long := strings.Repeat("😀", 64) // 2 UTF-16 code units each
+
 	winners := make([]user.User, 0, maxWinners)
 	for i := range int64(maxWinners) {
 		winners = append(winners, user.User{TelegramID: i + 1, FirstName: long, LastName: long})

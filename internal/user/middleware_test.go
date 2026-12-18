@@ -95,7 +95,17 @@ func TestMiddleware(t *testing.T) {
 			called := false
 			next := func(context.Context, *bot.Bot, *models.Update) { called = true }
 
-			user.Middleware(rec, rec, slog.New(slog.DiscardHandler))(next)(t.Context(), nil, tt.update)
+			user.Middleware(
+				rec,
+				rec,
+				slog.New(slog.DiscardHandler),
+			)(
+				next,
+			)(
+				t.Context(),
+				nil,
+				tt.update,
+			)
 
 			if !slices.Equal(rec.calls, tt.want) {
 				t.Errorf("calls = %q, want %q", rec.calls, tt.want)
@@ -113,7 +123,17 @@ func TestMiddlewareStoreError(t *testing.T) {
 	called := false
 	next := func(context.Context, *bot.Bot, *models.Update) { called = true }
 
-	user.Middleware(rec, rec, slog.New(slog.DiscardHandler))(next)(t.Context(), nil, privateMessage("/start"))
+	user.Middleware(
+		rec,
+		rec,
+		slog.New(slog.DiscardHandler),
+	)(
+		next,
+	)(
+		t.Context(),
+		nil,
+		privateMessage("/start"),
+	)
 
 	if !called {
 		t.Error("next handler not called after a store error")

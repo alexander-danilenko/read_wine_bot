@@ -48,7 +48,13 @@ func BotHandler(channels BotChannels, log *slog.Logger) bot.HandlerFunc {
 // saves the answers. It catches what changed while the bot was not running, and fills
 // bot_channels for channels the bot joined before it was logging my_chat_member. A channel
 // Telegram cannot answer about is logged and left as it was; a store error is returned.
-func CheckBotChannels(ctx context.Context, b *bot.Bot, channels KnownChannels, now time.Time, log *slog.Logger) error {
+func CheckBotChannels(
+	ctx context.Context,
+	b *bot.Bot,
+	channels KnownChannels,
+	now time.Time,
+	log *slog.Logger,
+) error {
 	ids, err := channels.KnownChannels(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // the store's error says what it read
@@ -62,7 +68,10 @@ func CheckBotChannels(ctx context.Context, b *bot.Bot, channels KnownChannels, n
 			continue
 		}
 
-		if err := channels.SetBotChannel(ctx, BotChannel{ChatID: id, BotIsAdmin: isAdmin, ChangedAt: now}); err != nil {
+		if err := channels.SetBotChannel(
+			ctx,
+			BotChannel{ChatID: id, BotIsAdmin: isAdmin, ChangedAt: now},
+		); err != nil {
 			return err //nolint:wrapcheck // the store's error names the chat
 		}
 	}

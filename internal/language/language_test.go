@@ -41,7 +41,12 @@ func TestUserLanguage(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := language.UserLanguage(t.Context(), tc.reader, slog.New(slog.DiscardHandler), tc.from)
+			got := language.UserLanguage(
+				t.Context(),
+				tc.reader,
+				slog.New(slog.DiscardHandler),
+				tc.from,
+			)
 			if got != tc.want {
 				t.Errorf("UserLanguage = %q, want %q", got, tc.want)
 			}

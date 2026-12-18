@@ -38,6 +38,9 @@ func TestOpenAPISpec(t *testing.T) {
 	}
 
 	if !bytes.Equal(got, want) {
-		t.Errorf("%s is out of date: run UPDATE_OPENAPI=1 go test ./internal/webapp/ -run OpenAPI", specPath)
+		t.Errorf(
+			"%s is out of date: run UPDATE_OPENAPI=1 go test ./internal/webapp/ -run OpenAPI",
+			specPath,
+		)
 	}
 }

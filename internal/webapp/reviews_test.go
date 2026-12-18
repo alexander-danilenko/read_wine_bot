@@ -42,7 +42,8 @@ func TestGetReview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got.Rerolled != 2 || !got.CanAct || len(got.Winners) != 1 || got.Winners[0].Subscriptions[0] != "unknown" {
+	if got.Rerolled != 2 || !got.CanAct || len(got.Winners) != 1 ||
+		got.Winners[0].Subscriptions[0] != "unknown" {
 		t.Errorf("review = %+v, want rerolled 2, can_act and an unknown subscription", got)
 	}
 
@@ -55,7 +56,13 @@ func TestReviewActions(t *testing.T) {
 	fake := &fakeGiveaways{}
 	mux := newGiveawayMux(t, fake)
 
-	if rec := send(t, mux, http.MethodPost, "/api/reviews/7/reroll", `{"winner_id":5}`); rec.Code != http.StatusOK {
+	if rec := send(
+		t,
+		mux,
+		http.MethodPost,
+		"/api/reviews/7/reroll",
+		`{"winner_id":5}`,
+	); rec.Code != http.StatusOK {
 		t.Errorf("reroll: code = %d, body %s", rec.Code, rec.Body)
 	}
 
@@ -66,7 +73,13 @@ func TestReviewActions(t *testing.T) {
 	for _, action := range []string{"publish", "skip"} {
 		rec := send(t, mux, http.MethodPost, "/api/reviews/7/"+action, `{"rerolled":3}`)
 		if rec.Code != http.StatusNoContent || fake.lastAction != action || fake.rerolled != 3 {
-			t.Errorf("%s: code %d, action %q, rerolled %d", action, rec.Code, fake.lastAction, fake.rerolled)
+			t.Errorf(
+				"%s: code %d, action %q, rerolled %d",
+				action,
+				rec.Code,
+				fake.lastAction,
+				fake.rerolled,
+			)
 		}
 	}
 
@@ -82,9 +95,21 @@ func TestSendWinners(t *testing.T) {
 	fake := &fakeGiveaways{}
 	mux := newGiveawayMux(t, fake)
 
-	if rec := send(t, mux, http.MethodPost, "/api/reviews/7/send-winners", ""); rec.Code != http.StatusNoContent ||
-		fake.lastAction != "send winners" || fake.userID != 42 {
-		t.Errorf("send winners: code %d, action %q, user %d", rec.Code, fake.lastAction, fake.userID)
+	if rec := send(
+		t,
+		mux,
+		http.MethodPost,
+		"/api/reviews/7/send-winners",
+		"",
+	); rec.Code != http.StatusNoContent ||
+		fake.lastAction != "send winners" ||
+		fake.userID != 42 {
+		t.Errorf(
+			"send winners: code %d, action %q, user %d",
+			rec.Code,
+			fake.lastAction,
+			fake.userID,
+		)
 	}
 
 	fake.err = &giveaway.AppError{Code: giveaway.CodeCannotMessage}

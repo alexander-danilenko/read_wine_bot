@@ -84,8 +84,17 @@ func NewReviewer(
 	texts *i18n.Catalog, now func() time.Time, log *slog.Logger, primary int64,
 ) *Reviewer {
 	return &Reviewer{
-		store: store, rerolls: rerolls, publish: publish, channels: channels, filter: filter, shuffle: shuffle,
-		texts: texts, now: now, log: log, maxWidth: maxMessageLen, primary: primary,
+		store:    store,
+		rerolls:  rerolls,
+		publish:  publish,
+		channels: channels,
+		filter:   filter,
+		shuffle:  shuffle,
+		texts:    texts,
+		now:      now,
+		log:      log,
+		maxWidth: maxMessageLen,
+		primary:  primary,
 	}
 }
 
@@ -101,7 +110,13 @@ func (r *Reviewer) Show(ctx context.Context, tg ReviewTelegram, userID int64, id
 
 // Reroll replaces winner out of giveaway id with a random eligible participant who passes
 // the filter, or with nobody when none is left, and shows the review again.
-func (r *Reviewer) Reroll(ctx context.Context, tg ReviewTelegram, userID int64, id uint, out int64) ReviewReply {
+func (r *Reviewer) Reroll(
+	ctx context.Context,
+	tg ReviewTelegram,
+	userID int64,
+	id uint,
+	out int64,
+) ReviewReply {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
 
 	g, res, reply, ok := r.loadToAct(ctx, tg, userID, id)
@@ -146,7 +161,13 @@ func (r *Reviewer) Reroll(ctx context.Context, tg ReviewTelegram, userID int64, 
 // Skip closes giveaway id without posting its results, if they are still the results the
 // admin saw: rerolled is their rerolled-out count then. It claims the results the way
 // Publish does, so a skip and a publish cannot both win.
-func (r *Reviewer) Skip(ctx context.Context, tg ReviewTelegram, userID int64, id uint, rerolled int) ReviewReply {
+func (r *Reviewer) Skip(
+	ctx context.Context,
+	tg ReviewTelegram,
+	userID int64,
+	id uint,
+	rerolled int,
+) ReviewReply {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
 
 	g, res, reply, ok := r.loadToAct(ctx, tg, userID, id)
@@ -178,7 +199,13 @@ func (r *Reviewer) Skip(ctx context.Context, tg ReviewTelegram, userID int64, id
 // results the admin saw: rerolled is their rerolled-out count then. The results are claimed
 // first, so only one publish posts them, and the claim is given back when the channel
 // refuses the first message.
-func (r *Reviewer) Publish(ctx context.Context, tg ReviewTelegram, userID int64, id uint, rerolled int) ReviewReply {
+func (r *Reviewer) Publish(
+	ctx context.Context,
+	tg ReviewTelegram,
+	userID int64,
+	id uint,
+	rerolled int,
+) ReviewReply {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
 
 	g, res, reply, ok := r.loadToAct(ctx, tg, userID, id)
@@ -234,7 +261,12 @@ func (r *Reviewer) Publish(ctx context.Context, tg ReviewTelegram, userID int64,
 // SendWinners sends the current winners of giveaway id to the user in a private message, for
 // them to forward to partners. Each winner links by Telegram ID, so the links work for
 // winners without a username. Nothing in the review changes.
-func (r *Reviewer) SendWinners(ctx context.Context, tg ReviewTelegram, userID int64, id uint) ReviewReply {
+func (r *Reviewer) SendWinners(
+	ctx context.Context,
+	tg ReviewTelegram,
+	userID int64,
+	id uint,
+) ReviewReply {
 	log := r.log.With("user_id", userID, "giveaway_id", id)
 
 	g, res, reply, ok := r.load(ctx, tg, userID, id)

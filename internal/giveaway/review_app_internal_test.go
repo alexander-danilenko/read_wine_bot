@@ -35,7 +35,12 @@ func newReviewApp(t *testing.T, store *fakeReviewStore) *App {
 	log := slog.New(slog.DiscardHandler)
 	svc := &Service{texts: texts, kyiv: time.UTC, now: time.Now, log: log}
 
-	return NewApp(&Editor{svc: svc, counter: noCounts{}}, newTestReviewer(t, store), nil, drawChannel)
+	return NewApp(
+		&Editor{svc: svc, counter: noCounts{}},
+		newTestReviewer(t, store),
+		nil,
+		drawChannel,
+	)
 }
 
 func newReviewTelegram() reviewTelegram {
@@ -219,11 +224,26 @@ func TestAppReviewByReadOnlyAdmin(t *testing.T) {
 	wantCode(t, app.Publish(t.Context(), tg, otherAdmin, reviewID, 0), CodeReadOnly)
 	wantCode(t, app.Skip(t.Context(), tg, otherAdmin, reviewID, 0), CodeReadOnly)
 
-	if got := winnerIDs(t, store); got[1] != ann().TelegramID || !store.pending(t) || len(tg.sent) != 0 {
-		t.Fatalf("state changed: winners %v, pending %v, sent %d", got, store.pending(t), len(tg.sent))
+	if got := winnerIDs(
+		t,
+		store,
+	); got[1] != ann().TelegramID || !store.pending(t) ||
+		len(tg.sent) != 0 {
+		t.Fatalf(
+			"state changed: winners %v, pending %v, sent %d",
+			got,
+			store.pending(t),
+			len(tg.sent),
+		)
 	}
 
-	if err := app.SendWinners(t.Context(), tg, otherAdmin, reviewID); err != nil || len(tg.sent) != 1 ||
+	if err := app.SendWinners(
+		t.Context(),
+		tg,
+		otherAdmin,
+		reviewID,
+	); err != nil ||
+		len(tg.sent) != 1 ||
 		tg.sent[0].chatID != otherAdmin {
 		t.Errorf("send winners: err %v, sent %+v; want one message to the caller", err, tg.sent)
 	}

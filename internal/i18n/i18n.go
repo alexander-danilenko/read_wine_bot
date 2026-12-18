@@ -104,7 +104,9 @@ func Load() (*Catalog, error) {
 	}
 
 	texts := make(map[string]map[Key]string, len(entries))
+
 	var errs []error
+
 	for _, e := range entries {
 		data, err := files.ReadFile(path.Join("locales", e.Name()))
 		if err != nil {
@@ -115,6 +117,7 @@ func Load() (*Catalog, error) {
 		if err := json.Unmarshal(data, &m); err != nil {
 			return nil, fmt.Errorf("parse locale %s: %w", e.Name(), err)
 		}
+
 		delete(m, schemaKey)
 
 		if diff := keyDiff(required, slices.Collect(maps.Keys(m))); len(diff) > 0 {
@@ -147,6 +150,7 @@ func requiredKeys() ([]Key, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, fmt.Errorf("parse schema.json: %w", err)
 	}
+
 	delete(s.Properties, schemaKey)
 
 	if diff := keyDiff(s.Required, slices.Collect(maps.Keys(s.Properties))); len(diff) > 0 {
@@ -183,6 +187,7 @@ func (c *Catalog) Langs() []string {
 // keyDiff returns the keys present in only one of want and got, sorted.
 func keyDiff(want, got []Key) []Key {
 	var diff []Key
+
 	for _, k := range want {
 		if !slices.Contains(got, k) {
 			diff = append(diff, k)

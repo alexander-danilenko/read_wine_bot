@@ -33,7 +33,12 @@ func TestStatic(t *testing.T) {
 		wantBody  string
 	}{
 		{path: "/", wantCode: http.StatusOK, wantCache: "no-cache", wantBody: "<title>app</title>"},
-		{path: "/assets/index-a1.js", wantCode: http.StatusOK, wantCache: "immutable", wantBody: "console.log(1)"},
+		{
+			path:      "/assets/index-a1.js",
+			wantCode:  http.StatusOK,
+			wantCache: "immutable",
+			wantBody:  "console.log(1)",
+		},
 		{path: "/assets/missing.js", wantCode: http.StatusNotFound},
 		{path: "/review", wantCode: http.StatusNotFound},
 	}
@@ -41,7 +46,10 @@ func TestStatic(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			static.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, nil))
+			static.ServeHTTP(
+				rec,
+				httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, nil),
+			)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
@@ -79,11 +87,15 @@ func TestNewStaticNotBuilt(t *testing.T) {
 func TestServerRunStopsOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 
-	srv, err := webapp.Listen(ctx, "127.0.0.1:0", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if _, err := io.WriteString(w, "ok"); err != nil {
-			t.Error(err)
-		}
-	}))
+	srv, err := webapp.Listen(
+		ctx,
+		"127.0.0.1:0",
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if _, err := io.WriteString(w, "ok"); err != nil {
+				t.Error(err)
+			}
+		}),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +104,12 @@ func TestServerRunStopsOnCancel(t *testing.T) {
 
 	go func() { done <- srv.Run(ctx) }()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+srv.Addr().String()+"/", nil)
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		"http://"+srv.Addr().String()+"/",
+		nil,
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +145,11 @@ func TestListenBusyPort(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := webapp.Listen(t.Context(), first.Addr().String(), http.NotFoundHandler()); err == nil {
+	if _, err := webapp.Listen(
+		t.Context(),
+		first.Addr().String(),
+		http.NotFoundHandler(),
+	); err == nil {
 		t.Fatal("second Listen on a busy port succeeded")
 	}
 }

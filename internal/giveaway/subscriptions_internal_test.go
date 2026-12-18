@@ -44,7 +44,10 @@ func (f *fakeSubscriptionTelegram) Channel(_ context.Context, chatID int64) (Cha
 	return ChannelInfo{ID: chatID, Title: title, Username: f.usernames[chatID]}, nil
 }
 
-func (f *fakeSubscriptionTelegram) IsSubscribed(_ context.Context, chatID, userID int64) (bool, error) {
+func (f *fakeSubscriptionTelegram) IsSubscribed(
+	_ context.Context,
+	chatID, userID int64,
+) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -83,9 +86,12 @@ func TestSubscriptions(t *testing.T) {
 
 	got := rv.Subscriptions(t.Context(), tg, g, winnersOf(ann(), bob(), cid()))
 
-	if len(got.Channels) != 2 || got.Channels[0].ID != drawChannel || got.Channels[1].ID != otherChannel {
-		t.Fatalf("channels = %+v, want the giveaway's channel, then the other; the unreadable one left out",
-			got.Channels)
+	if len(got.Channels) != 2 || got.Channels[0].ID != drawChannel ||
+		got.Channels[1].ID != otherChannel {
+		t.Fatalf(
+			"channels = %+v, want the giveaway's channel, then the other; the unreadable one left out",
+			got.Channels,
+		)
 	}
 
 	want := map[int64][]Subscription{

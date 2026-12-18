@@ -33,7 +33,7 @@ import (
 // version is the bot's semantic version (semver.org), bumped by every commit that changes the
 // bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
 // can be checked.
-const version = "3.3.0"
+const version = "3.3.1"
 
 func main() {
 	if err := run(); err != nil {
@@ -88,12 +88,24 @@ func run() error {
 	// bot.New calls getMe, so a wrong or revoked token stops the bot here.
 	reviewer := newReviewer(store, channel.NewStore(conn), texts, cfg.PrimaryChannel, log)
 	giveaways, editor := newGiveawayRules(store, texts, kyiv, cfg.PrimaryChannel, log)
-	b, err := bot.New(cfg.TelegramBotToken, handlers(users, giveaways, texts, cfg.AppURL, cfg.PrimaryChannel, log)...)
+
+	b, err := bot.New(
+		cfg.TelegramBotToken,
+		handlers(users, giveaways, texts, cfg.AppURL, cfg.PrimaryChannel, log)...)
 	if err != nil {
 		return fmt.Errorf("connect to telegram: %w", err)
 	}
 
-	if err = setUpBot(ctx, b, channel.NewStore(conn), users, texts, cfg.AppURL, cfg.PrimaryChannel, log); err != nil {
+	if err = setUpBot(
+		ctx,
+		b,
+		channel.NewStore(conn),
+		users,
+		texts,
+		cfg.AppURL,
+		cfg.PrimaryChannel,
+		log,
+	); err != nil {
 		return err
 	}
 
@@ -123,7 +135,7 @@ func newMiniApp(
 
 	tg := giveaway.NewBotAPI(b)
 	photos := webapp.NewPhotos(token, tg, log)
-	ops := webapp.NewOperations(tg, app, photos, users, me.Username, log)
+	ops := webapp.NewOperations(tg, app, app, photos, users, me.Username, log)
 	auth := webapp.NewAuth(token, users, users, texts.Langs(), log)
 
 	return webapp.NewMux(static, auth, ops, photos, version), nil
@@ -133,7 +145,12 @@ func newMiniApp(
 // ctx, so the same signal stops them all, and a failing server stops the others through stop.
 // Waiting for them before returning keeps the deferred database close from cutting a run short.
 func serve(
-	ctx context.Context, stop context.CancelFunc, b *bot.Bot, drawer *giveaway.Drawer, mux http.Handler, addr string,
+	ctx context.Context,
+	stop context.CancelFunc,
+	b *bot.Bot,
+	drawer *giveaway.Drawer,
+	mux http.Handler,
+	addr string,
 ) error {
 	// A busy port stops the bot here.
 	srv, err := webapp.Listen(ctx, addr, mux)
@@ -146,7 +163,9 @@ func serve(
 		srvErr error // set by the server's goroutine; read only after wg.Wait
 	)
 
-	wg.Go(func() { cron.Every(ctx, time.Minute, func(ctx context.Context) { drawer.DrawDue(ctx, b) }) })
+	wg.Go(
+		func() { cron.Every(ctx, time.Minute, func(ctx context.Context) { drawer.DrawDue(ctx, b) }) },
+	)
 	wg.Go(func() {
 		if srvErr = srv.Run(ctx); srvErr != nil {
 			stop()
@@ -168,8 +187,14 @@ func serve(
 // setUpBot starts the channel log, tells Telegram what the bot offers and checks its rights in
 // the primary channel.
 func setUpBot(
-	ctx context.Context, b *bot.Bot, audience *channel.Store, users *user.Store, texts *i18n.Catalog,
-	appURL string, primaryChannel int64, log *slog.Logger,
+	ctx context.Context,
+	b *bot.Bot,
+	audience *channel.Store,
+	users *user.Store,
+	texts *i18n.Catalog,
+	appURL string,
+	primaryChannel int64,
+	log *slog.Logger,
 ) error {
 	if err := registerChannelLog(ctx, b, audience, users, log); err != nil {
 		return err
@@ -188,7 +213,13 @@ var (
 // describeBot tells Telegram what the bot offers and needs: an empty command menu, the menu button
 // that opens the Mini App, and the admin rights Telegram pre-selects when an admin adds the
 // bot to a channel. Then it stops the bot unless it can run giveaways in the primary channel.
-func describeBot(ctx context.Context, b *bot.Bot, texts *i18n.Catalog, appURL string, primaryChannel int64) error {
+func describeBot(
+	ctx context.Context,
+	b *bot.Bot,
+	texts *i18n.Catalog,
+	appURL string,
+	primaryChannel int64,
+) error {
 	if err := command.ClearCommands(ctx, b, texts); err != nil {
 		return err //nolint:wrapcheck // ClearCommands already says what failed
 	}
@@ -260,27 +291,63 @@ func allowedUpdates() bot.AllowedUpdates {
 // newDrawer returns the winner draw of the primary channel, which tells the creator that the
 // results wait for review in the Mini App.
 func newDrawer(
-	store *giveaway.Store, users *user.Store, texts *i18n.Catalog, appURL string, primary int64, log *slog.Logger,
+	store *giveaway.Store,
+	users *user.Store,
+	texts *i18n.Catalog,
+	appURL string,
+	primary int64,
+	log *slog.Logger,
 ) *giveaway.Drawer {
-	notifier := giveaway.NewReviewNotifier(users, texts, keyboard.NewTracker(users, log), appURL, log)
+	notifier := giveaway.NewReviewNotifier(
+		users,
+		texts,
+		keyboard.NewTracker(users, log),
+		appURL,
+		log,
+	)
 
-	return giveaway.NewDrawer(store, giveaway.AcceptAll, rand.Shuffle, notifier, time.Now, log, primary)
+	return giveaway.NewDrawer(
+		store,
+		giveaway.AcceptAll,
+		rand.Shuffle,
+		notifier,
+		time.Now,
+		log,
+		primary,
+	)
 }
 
 // newReviewer returns the results review rules of the primary channel. A replacement winner is
 // picked with the draw's filter and shuffle.
 func newReviewer(
-	store *giveaway.Store, channels *channel.Store, texts *i18n.Catalog, primary int64, log *slog.Logger,
+	store *giveaway.Store,
+	channels *channel.Store,
+	texts *i18n.Catalog,
+	primary int64,
+	log *slog.Logger,
 ) *giveaway.Reviewer {
 	return giveaway.NewReviewer(
-		store, store, store, channels, giveaway.AcceptAll, rand.Shuffle, texts, time.Now, log, primary,
+		store,
+		store,
+		store,
+		channels,
+		giveaway.AcceptAll,
+		rand.Shuffle,
+		texts,
+		time.Now,
+		log,
+		primary,
 	)
 }
 
 // newGiveawayRules returns the giveaway rules the join button and the Mini App share, for the
 // giveaways of the primary channel.
 func newGiveawayRules(
-	store *giveaway.Store, texts *i18n.Catalog, kyiv *time.Location, primary int64, log *slog.Logger,
+	store *giveaway.Store,
+	texts *i18n.Catalog,
+	kyiv *time.Location,
+	primary int64,
+	log *slog.Logger,
 ) (*giveaway.Service, *giveaway.Editor) {
 	svc := giveaway.NewService(store, store, texts, kyiv, time.Now, log)
 
@@ -319,7 +386,15 @@ func handlers(
 		bot.WithMessageTextHandler(
 			command.Start,
 			bot.MatchTypeCommandStartOnly,
-			command.StartHandler(texts, users, kb, primaryChannelOf(primaryChannel), appURL, version, log),
+			command.StartHandler(
+				texts,
+				users,
+				kb,
+				primaryChannelOf(primaryChannel),
+				appURL,
+				version,
+				log,
+			),
 		),
 		bot.WithCallbackQueryDataHandler(
 			giveaway.JoinCallback,
@@ -340,9 +415,19 @@ func answerStaleButton(log *slog.Logger) bot.HandlerFunc {
 			return
 		}
 
-		_, err := b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{CallbackQueryID: update.CallbackQuery.ID})
+		_, err := b.AnswerCallbackQuery(
+			ctx,
+			&bot.AnswerCallbackQueryParams{CallbackQueryID: update.CallbackQuery.ID},
+		)
 		if err != nil {
-			log.ErrorContext(ctx, "answer stale button", "user_id", update.CallbackQuery.From.ID, "error", err)
+			log.ErrorContext(
+				ctx,
+				"answer stale button",
+				"user_id",
+				update.CallbackQuery.From.ID,
+				"error",
+				err,
+			)
 		}
 	}
 }

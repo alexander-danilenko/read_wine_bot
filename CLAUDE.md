@@ -22,6 +22,8 @@ Use issue references without being asked:
 | --- | --- |
 | `npm --prefix web ci --ignore-scripts` | Install the Mini App's npm packages from the lockfile |
 | `npm --prefix web run build` | Build the Mini App into `internal/webapp/dist`, which the binary embeds; run it before `go run .` |
+| `make check` | Every gate: tidy, build, lint, race-detecting tests, `govulncheck`, dead code. A task is done only when it passes; CI runs the same command |
+| `make fmt` | Format with gofumpt and goimports |
 | `go run .` | Run the bot |
 | `go build .` | Build the bot binary `./read_wine_bot` |
 | `go build ./...` | Compile everything |
@@ -32,7 +34,7 @@ Use issue references without being asked:
 | `markdownlint-cli2 --fix "**/*.md"` | Format all Markdown |
 | `actionlint` | Lint `.github/workflows`; every `uses:` and container image runs at its stable major tag (for example `@v7`, `postgres:18`), never a commit SHA or digest, so patch and security releases arrive without a commit |
 
-Tools: `brew install go node golangci-lint markdownlint-cli2 jq actionlint`. The lint config was tested with golangci-lint 2.13; after a `brew upgrade`, new linters that `default: all` turns on may report new findings.
+Tools: `brew install go node golangci-lint markdownlint-cli2 jq actionlint`. `make` runs golangci-lint, govulncheck and deadcode at `@latest` through `go run`, so a new release can report a finding in unchanged code: fix it like any other.
 
 Config comes only from environment variables and `.env` files: copy `.env.example` to `.env`. `internal/config` reads `.env` in the working directory and in every parent directory up to `/`, then validates the result (Fail fast in [CODING_STANDARDS.md](CODING_STANDARDS.md)). A nearer `.env` overrides the same key from a parent's, a non-empty environment variable overrides every file, and a malformed line in any of them stops the bot.
 
@@ -60,7 +62,7 @@ CODING_STANDARDS.md  # Go style, fail-fast and SOLID rules that /code-review enf
 ## Dependencies: standard library first
 
 - Solve it with the standard library first (`net/http`, `encoding/json`, `log/slog`, `context`, `errors`, `slices`, `maps`, `testing`).
-- Approved modules: `gorm.io/gorm`, `gorm.io/driver/postgres`, `github.com/go-telegram/bot`, `github.com/danielgtaylor/huma/v2` (the Mini App API and its OpenAPI spec, with the `humago` adapter only). Add nothing else without the owner's approval.
+- Approved modules (also the depguard allowlist in `.golangci.yml`, so any other import fails the lint): `gorm.io/gorm`, `gorm.io/driver/postgres`, `github.com/go-telegram/bot`, `github.com/danielgtaylor/huma/v2` (the Mini App API and its OpenAPI spec, with the `humago` adapter only). Add nothing else without the owner's approval.
 - The Mini App's npm packages are limited the same way: runtime `react`, `react-dom`, `openapi-fetch`, `lucide-react` (icons); build-only `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `typescript`, `openapi-typescript`, `@types/react`, `@types/react-dom`.
 - After changing an API operation, run `UPDATE_OPENAPI=1 go test ./internal/webapp/ -run OpenAPI` to rewrite `web/openapi.json`; the test fails while it is out of date.
 - To propose a module, state what the standard library lacks, the module's transitive dependency count and its last release date.
@@ -99,7 +101,7 @@ Before changing a handler, a button, a command or a text the user sees, read [do
 ## Gotchas
 
 - Store SQL has no automated tests. After changing a query in a `Store`, run it against the local database with a throwaway program: [docs/hand-check-store-sql.md](docs/hand-check-store-sql.md).
-- CI (`.github/workflows/check.yml`) runs build, tests, `golangci-lint` and markdownlint on every push. Hooks (`.claude/hooks/`, loaded when a session starts): after every `.go` edit, `go-lint-fix.sh` formats and autofixes that package and shows remaining findings. Before your turn ends, `go-lint-gate.sh` runs the full lint and blocks the stop until it passes, at most three times in a row before it hands the findings to the owner. Fix the finding; do not work around the hook.
+- CI (`.github/workflows/check.yml`) runs `make check` and markdownlint on every push. Hooks (`.claude/hooks/`, loaded when a session starts): after every `.go` edit, `go-lint-fix.sh` formats and autofixes that package and shows remaining findings. Before your turn ends, `go-lint-gate.sh` runs the full lint and blocks the stop until it passes, at most three times in a row before it hands the findings to the owner. Fix the finding; do not work around the hook.
 - Write an import and its first use in the same edit. An unused import stops the package compiling, and the per-edit hook cannot autofix a package that does not compile.
 - Markdown: one line per paragraph (no hard wrapping) and `-` bullets. `markdownlint-fix.sh` runs `markdownlint-cli2 --fix` on every edited `.md` file.
 

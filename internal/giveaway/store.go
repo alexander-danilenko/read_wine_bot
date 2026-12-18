@@ -93,7 +93,15 @@ func (s *Store) SaveDraft(ctx context.Context, g *Giveaway) error {
 	res := s.db.WithContext(ctx).Model(&Giveaway{}).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "chat_id"}, {Name: "message_id"}},
 		DoUpdates: clause.AssignmentColumns(
-			[]string{"created_by", "language", colEndsAt, colWinners, colButtonText, colAdminLabel, "updated_at"},
+			[]string{
+				"created_by",
+				"language",
+				colEndsAt,
+				colWinners,
+				colButtonText,
+				colAdminLabel,
+				"updated_at",
+			},
 		),
 		Where: clause.Where{Exprs: []clause.Expression{
 			clause.Eq{Column: "giveaways.published", Value: false},
@@ -101,7 +109,12 @@ func (s *Store) SaveDraft(ctx context.Context, g *Giveaway) error {
 		}},
 	}).Create(row)
 	if res.Error != nil {
-		return fmt.Errorf("save giveaway draft on post %d in chat %d: %w", g.MessageID, g.ChatID, res.Error)
+		return fmt.Errorf(
+			"save giveaway draft on post %d in chat %d: %w",
+			g.MessageID,
+			g.ChatID,
+			res.Error,
+		)
 	}
 
 	if res.RowsAffected == 0 {
@@ -129,7 +142,10 @@ func (s *Store) Draft(ctx context.Context, userID int64) (Giveaway, error) {
 
 // DeleteDraft deletes the user's unpublished giveaways. A user without one is not an error.
 func (s *Store) DeleteDraft(ctx context.Context, userID int64) error {
-	err := s.db.WithContext(ctx).Where("created_by = ? AND "+draft, userID).Delete(&Giveaway{}).Error
+	err := s.db.WithContext(ctx).
+		Where("created_by = ? AND "+draft, userID).
+		Delete(&Giveaway{}).
+		Error
 	if err != nil {
 		return fmt.Errorf("delete giveaway draft of user %d: %w", userID, err)
 	}
@@ -142,9 +158,17 @@ func (s *Store) DeleteDraft(ctx context.Context, userID int64) error {
 func (s *Store) Join(ctx context.Context, giveawayID uint, telegramID int64) (bool, error) {
 	p := &Participant{GiveawayID: giveawayID, UserID: telegramID}
 
-	res := s.db.WithContext(ctx).Omit(clause.Associations).Clauses(clause.OnConflict{DoNothing: true}).Create(p)
+	res := s.db.WithContext(ctx).
+		Omit(clause.Associations).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		Create(p)
 	if res.Error != nil {
-		return false, fmt.Errorf("add user %d to giveaway %d: %w", telegramID, giveawayID, res.Error)
+		return false, fmt.Errorf(
+			"add user %d to giveaway %d: %w",
+			telegramID,
+			giveawayID,
+			res.Error,
+		)
 	}
 
 	return res.RowsAffected == 1, nil
@@ -155,13 +179,21 @@ func (s *Store) Join(ctx context.Context, giveawayID uint, telegramID int64) (bo
 func (s *Store) Post(ctx context.Context, chatID, messageID int64) (Giveaway, error) {
 	var g Giveaway
 
-	err := s.db.WithContext(ctx).Where("chat_id = ? AND message_id = ? AND "+managed, chatID, messageID).Take(&g).Error
+	err := s.db.WithContext(ctx).
+		Where("chat_id = ? AND message_id = ? AND "+managed, chatID, messageID).
+		Take(&g).
+		Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Giveaway{}, ErrNotFound
 	}
 
 	if err != nil {
-		return Giveaway{}, fmt.Errorf("find giveaway on post %d in chat %d: %w", messageID, chatID, err)
+		return Giveaway{}, fmt.Errorf(
+			"find giveaway on post %d in chat %d: %w",
+			messageID,
+			chatID,
+			err,
+		)
 	}
 
 	return g, nil
@@ -185,9 +217,19 @@ func (s *Store) ByID(ctx context.Context, id uint) (Giveaway, error) {
 
 // Running returns up to limit of the channel's published giveaways without recorded winners
 // after the first offset, newest first, and how many there are in all.
-func (s *Store) Running(ctx context.Context, chatID int64, offset, limit int) ([]Giveaway, int, error) {
-	gs, total, err := s.page(ctx, "chat_id = ? AND published = true AND finished_at IS NULL", "created_at DESC",
-		offset, limit, chatID)
+func (s *Store) Running(
+	ctx context.Context,
+	chatID int64,
+	offset, limit int,
+) ([]Giveaway, int, error) {
+	gs, total, err := s.page(
+		ctx,
+		"chat_id = ? AND published = true AND finished_at IS NULL",
+		"created_at DESC",
+		offset,
+		limit,
+		chatID,
+	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list running giveaways in chat %d: %w", chatID, err)
 	}
@@ -220,8 +262,9 @@ func (s *Store) SaveFields(
 	return nil
 }
 
-// Move puts the unfinished giveaway id on post messageID of its channel, keeping its participants. It returns ErrNotFound when no such giveaway exists and
-// ErrExists when another giveaway, a draft included, is on that post.
+// Move puts the unfinished giveaway id on post messageID of its channel, keeping its participants.
+// It returns ErrNotFound when no such giveaway exists and ErrExists when another giveaway,
+// a draft included, is on that post.
 func (s *Store) Move(ctx context.Context, id uint, messageID int64) error {
 	res := s.db.WithContext(ctx).Model(&Giveaway{}).
 		Where("id = ? AND finished_at IS NULL", id).
@@ -300,9 +343,19 @@ func (s *Store) Participants(ctx context.Context, ids []uint) (map[uint]int, err
 // Archived returns up to limit of the channel's finished and cancelled giveaways after the
 // first offset, and how many there are in all. The latest to leave the running list comes
 // first: by draw time or cancel time, as a giveaway has only one of them.
-func (s *Store) Archived(ctx context.Context, chatID int64, offset, limit int) ([]Giveaway, int, error) {
-	gs, total, err := s.page(ctx, "chat_id = ? AND (finished_at IS NOT NULL OR cancelled_at IS NOT NULL)",
-		"COALESCE(finished_at, cancelled_at) DESC", offset, limit, chatID)
+func (s *Store) Archived(
+	ctx context.Context,
+	chatID int64,
+	offset, limit int,
+) ([]Giveaway, int, error) {
+	gs, total, err := s.page(
+		ctx,
+		"chat_id = ? AND (finished_at IS NOT NULL OR cancelled_at IS NOT NULL)",
+		"COALESCE(finished_at, cancelled_at) DESC",
+		offset,
+		limit,
+		chatID,
+	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list archived giveaways in chat %d: %w", chatID, err)
 	}
@@ -421,7 +474,8 @@ func (s *Store) Eligible(ctx context.Context, id uint) ([]user.User, error) {
 // to participant in, or to nobody when in is 0, all or nothing. It returns ErrNotFound when
 // the results are no longer pending, out is no longer a winner, or in is no longer eligible.
 func (s *Store) Reroll(ctx context.Context, id uint, out, in int64, now time.Time) error {
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return reroll(tx, id, out, in, now) })
+	err := s.db.WithContext(ctx).
+		Transaction(func(tx *gorm.DB) error { return reroll(tx, id, out, in, now) })
 	if errors.Is(err, ErrNotFound) {
 		return ErrNotFound
 	}
@@ -502,7 +556,10 @@ func (s *Store) ClaimResults(ctx context.Context, id uint, rerolled int) error {
 
 		var n int64
 
-		err = tx.Model(&Participant{}).Where("giveaway_id = ? AND rerolled_at IS NOT NULL", id).Count(&n).Error
+		err = tx.Model(&Participant{}).
+			Where("giveaway_id = ? AND rerolled_at IS NOT NULL", id).
+			Count(&n).
+			Error
 		if err != nil {
 			return err
 		}
@@ -595,7 +652,12 @@ func (s *Store) page(
 	}
 
 	var gs []Giveaway
-	if err := q.Order(order).Order("id DESC").Offset(offset).Limit(limit).Find(&gs).Error; err != nil {
+	if err := q.Order(order).
+		Order("id DESC").
+		Offset(offset).
+		Limit(limit).
+		Find(&gs).
+		Error; err != nil {
 		return nil, 0, fmt.Errorf("read page: %w", err)
 	}
 

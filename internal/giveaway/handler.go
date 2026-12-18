@@ -25,7 +25,12 @@ const JoinCallback = "giveaway:join"
 // JoinHandler returns a handler for taps on the join button. It records the participant and
 // answers with a popup the user closes, in the giveaway's language, or the tapper's when no giveaway runs on
 // the post.
-func JoinHandler(svc *Service, texts *i18n.Catalog, users language.Reader, log *slog.Logger) bot.HandlerFunc {
+func JoinHandler(
+	svc *Service,
+	texts *i18n.Catalog,
+	users language.Reader,
+	log *slog.Logger,
+) bot.HandlerFunc {
 	return func(ctx context.Context, b *bot.Bot, update *models.Update) {
 		query := update.CallbackQuery
 		if query == nil {
@@ -126,6 +131,7 @@ func (t BotAPI) BotMember(ctx context.Context, chatID int64) (models.ChatMember,
 	return t.ChatMember(ctx, chatID, t.b.ID())
 }
 
+// Channel returns the ID, title, username and photo of chat chatID.
 func (t BotAPI) Channel(ctx context.Context, chatID int64) (ChannelInfo, error) {
 	c, err := t.b.GetChat(ctx, &bot.GetChatParams{ChatID: chatID})
 	if err != nil {
@@ -185,6 +191,7 @@ func (t BotAPI) ChannelPhoto(ctx context.Context, fileID string) ([]byte, string
 	return data, kind, nil
 }
 
+// IsSubscribed reports whether user userID is a member of channel chatID.
 func (t BotAPI) IsSubscribed(ctx context.Context, chatID, userID int64) (bool, error) {
 	m, err := t.b.GetChatMember(ctx, &bot.GetChatMemberParams{ChatID: chatID, UserID: userID})
 	if err != nil {
@@ -194,6 +201,7 @@ func (t BotAPI) IsSubscribed(ctx context.Context, chatID, userID int64) (bool, e
 	return channel.Subscribed(*m), nil
 }
 
+// CanRunGiveaways reports whether the bot has the admin rights a giveaway needs in chat chatID.
 func (t BotAPI) CanRunGiveaways(ctx context.Context, chatID int64) (bool, error) {
 	m, err := t.BotMember(ctx, chatID)
 	if err != nil {
@@ -230,9 +238,11 @@ func AddToPartnerChannelLink(botUsername string) string {
 // canRunGiveaways reports whether the bot's status in a channel has the only admin rights a
 // giveaway needs: Edit messages of others for the join button and Post messages for the results.
 func canRunGiveaways(m models.ChatMember) bool {
-	return m.Administrator != nil && m.Administrator.CanEditMessages && m.Administrator.CanPostMessages
+	return m.Administrator != nil && m.Administrator.CanEditMessages &&
+		m.Administrator.CanPostMessages
 }
 
+// AttachButton puts the join button with label under post messageID of chat chatID.
 func (t BotAPI) AttachButton(ctx context.Context, chatID, messageID int64, label string) error {
 	_, err := t.b.EditMessageReplyMarkup(ctx, &bot.EditMessageReplyMarkupParams{
 		ChatID:    chatID,
@@ -266,7 +276,10 @@ func (t BotAPI) SendHTML(ctx context.Context, chatID, replyTo int64, text string
 		LinkPreviewOptions: &models.LinkPreviewOptions{IsDisabled: bot.True()},
 	}
 	if replyTo != 0 {
-		params.ReplyParameters = &models.ReplyParameters{MessageID: int(replyTo), AllowSendingWithoutReply: true}
+		params.ReplyParameters = &models.ReplyParameters{
+			MessageID:                int(replyTo),
+			AllowSendingWithoutReply: true,
+		}
 	}
 
 	_, err := t.b.SendMessage(ctx, params)
@@ -277,7 +290,8 @@ func (t BotAPI) SendHTML(ctx context.Context, chatID, replyTo int64, text string
 // ignoreNotModified treats Telegram's "message is not modified" answer as success: it means
 // the post already carries this exact button, for example after a retry.
 func ignoreNotModified(err error) error {
-	if errors.Is(err, bot.ErrorBadRequest) && strings.Contains(err.Error(), "message is not modified") {
+	if errors.Is(err, bot.ErrorBadRequest) &&
+		strings.Contains(err.Error(), "message is not modified") {
 		return nil
 	}
 
@@ -312,5 +326,6 @@ func isGone(err error) bool {
 
 	text := err.Error()
 
-	return strings.Contains(text, "message to edit not found") || strings.Contains(text, "MESSAGE_ID_INVALID")
+	return strings.Contains(text, "message to edit not found") ||
+		strings.Contains(text, "MESSAGE_ID_INVALID")
 }

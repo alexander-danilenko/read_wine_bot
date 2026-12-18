@@ -13,6 +13,7 @@ func TestEveryStopsOnCancel(t *testing.T) {
 	cancel()
 
 	runs := 0
+
 	cron.Every(ctx, time.Hour, func(context.Context) { runs++ })
 
 	if runs != 0 {
@@ -25,9 +26,13 @@ func TestEveryRunsAtOnceThenEveryTick(t *testing.T) {
 	defer cancel()
 
 	runs := 0
+
 	cron.Every(ctx, 20*time.Millisecond, func(context.Context) { runs++ })
 
 	if runs < 2 {
-		t.Errorf("ran %d times in 50ms with a 20ms interval, want a run at once and at least one tick", runs)
+		t.Errorf(
+			"ran %d times in 50ms with a 20ms interval, want a run at once and at least one tick",
+			runs,
+		)
 	}
 }

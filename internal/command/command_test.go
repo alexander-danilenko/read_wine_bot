@@ -62,14 +62,21 @@ func TestStartOpensApp(t *testing.T) {
 		slog.New(slog.DiscardHandler),
 	)
 	h(t.Context(), nil, &models.Update{Message: &models.Message{
-		From: &models.User{ID: 42}, Chat: models.Chat{ID: 42, Type: models.ChatTypePrivate}, Text: "/start",
+		From: &models.User{
+			ID: 42,
+		},
+		Chat: models.Chat{ID: 42, Type: models.ChatTypePrivate},
+		Text: "/start",
 	}})
 
 	if sent.userID != 42 || !strings.Contains(sent.text, "v9.9.9") {
 		t.Fatalf("sent %+v, want the greeting with the version to user 42", sent)
 	}
 
-	if want := `<a href="https://t.me/read_wine">Read &amp; Wine</a>`; !strings.Contains(sent.text, want) {
+	if want := `<a href="https://t.me/read_wine">Read &amp; Wine</a>`; !strings.Contains(
+		sent.text,
+		want,
+	) {
 		t.Errorf("text = %q, want the channel as %s", sent.text, want)
 	}
 
@@ -77,7 +84,8 @@ func TestStartOpensApp(t *testing.T) {
 		t.Fatalf("rows = %+v, want one button", sent.rows)
 	}
 
-	if b := sent.rows[0][0]; b.WebApp == nil || b.WebApp.URL != appURL || b.Text != texts.Text("en", i18n.AppOpen) {
+	if b := sent.rows[0][0]; b.WebApp == nil || b.WebApp.URL != appURL ||
+		b.Text != texts.Text("en", i18n.AppOpen) {
 		t.Errorf("button = %+v, want a web_app button to %s", b, appURL)
 	}
 }
@@ -118,7 +126,11 @@ func TestStartGreetsWithoutAnUnreadableChannel(t *testing.T) {
 				slog.New(slog.DiscardHandler),
 			)
 			h(t.Context(), nil, &models.Update{Message: &models.Message{
-				From: &models.User{ID: 42}, Chat: models.Chat{ID: 42, Type: models.ChatTypePrivate}, Text: "/start",
+				From: &models.User{
+					ID: 42,
+				},
+				Chat: models.Chat{ID: 42, Type: models.ChatTypePrivate},
+				Text: "/start",
 			}})
 
 			if !strings.Contains(sent.text, tc.want) {
@@ -135,9 +147,21 @@ func TestStartIgnoresGroups(t *testing.T) {
 	}
 
 	sent := &sentMessage{}
-	h := command.StartHandler(texts, savedLanguage(""), sent, readWine, appURL, "1", slog.New(slog.DiscardHandler))
+	h := command.StartHandler(
+		texts,
+		savedLanguage(""),
+		sent,
+		readWine,
+		appURL,
+		"1",
+		slog.New(slog.DiscardHandler),
+	)
 	h(t.Context(), nil, &models.Update{Message: &models.Message{
-		From: &models.User{ID: 42}, Chat: models.Chat{ID: -5, Type: models.ChatTypeGroup}, Text: "/start",
+		From: &models.User{
+			ID: 42,
+		},
+		Chat: models.Chat{ID: -5, Type: models.ChatTypeGroup},
+		Text: "/start",
 	}})
 
 	if sent.userID != 0 {
@@ -154,7 +178,6 @@ type menuButtonAPI struct {
 func (a *menuButtonAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
-	//nolint:gosec // G120: the body is capped by MaxBytesReader above
 	if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
@@ -187,6 +210,7 @@ func TestSetMenuButton(t *testing.T) {
 	}
 
 	api := &menuButtonAPI{t: t}
+
 	srv := httptest.NewServer(api)
 	defer srv.Close()
 
@@ -218,7 +242,6 @@ type commandsAPI struct {
 func (a *commandsAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
-	//nolint:gosec // G120: the body is capped by MaxBytesReader above
 	if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 
@@ -247,6 +270,7 @@ func TestClearCommandsInEveryLanguage(t *testing.T) {
 	}
 
 	api := &commandsAPI{t: t, got: map[string]string{}}
+
 	srv := httptest.NewServer(api)
 	defer srv.Close()
 

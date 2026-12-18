@@ -38,7 +38,8 @@ func (s *memStore) AddEvent(_ context.Context, e channel.Event) error {
 	}
 
 	if !slices.ContainsFunc(s.events, func(o channel.Event) bool {
-		return o.ChatID == e.ChatID && o.UserID == e.UserID && o.Kind == e.Kind && o.HappenedAt.Equal(e.HappenedAt)
+		return o.ChatID == e.ChatID && o.UserID == e.UserID && o.Kind == e.Kind &&
+			o.HappenedAt.Equal(e.HappenedAt)
 	}) {
 		s.events = append(s.events, e)
 	}
@@ -71,20 +72,30 @@ func fan() *models.User {
 }
 
 func member() models.ChatMember {
-	return models.ChatMember{Type: models.ChatMemberTypeMember, Member: &models.ChatMemberMember{User: fan()}}
+	return models.ChatMember{
+		Type:   models.ChatMemberTypeMember,
+		Member: &models.ChatMemberMember{User: fan()},
+	}
 }
 
 func left() models.ChatMember {
-	return models.ChatMember{Type: models.ChatMemberTypeLeft, Left: &models.ChatMemberLeft{User: fan()}}
+	return models.ChatMember{
+		Type: models.ChatMemberTypeLeft,
+		Left: &models.ChatMemberLeft{User: fan()},
+	}
 }
 
 func banned() models.ChatMember {
-	return models.ChatMember{Type: models.ChatMemberTypeBanned, Banned: &models.ChatMemberBanned{User: fan()}}
+	return models.ChatMember{
+		Type:   models.ChatMemberTypeBanned,
+		Banned: &models.ChatMemberBanned{User: fan()},
+	}
 }
 
 func admin() models.ChatMember {
 	return models.ChatMember{
-		Type: models.ChatMemberTypeAdministrator, Administrator: &models.ChatMemberAdministrator{User: *fan()},
+		Type:          models.ChatMemberTypeAdministrator,
+		Administrator: &models.ChatMemberAdministrator{User: *fan()},
 	}
 }
 
@@ -125,7 +136,15 @@ func TestMemberHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := &memStore{}
-			channel.MemberHandler(store, store, slog.New(slog.DiscardHandler))(t.Context(), nil, change(tt.old, tt.upd))
+			channel.MemberHandler(
+				store,
+				store,
+				slog.New(slog.DiscardHandler),
+			)(
+				t.Context(),
+				nil,
+				change(tt.old, tt.upd),
+			)
 
 			if tt.want == "" {
 				if len(store.events) != 0 || len(store.profiles) != 0 {
@@ -152,7 +171,8 @@ func TestMemberHandler(t *testing.T) {
 
 func sameEvent(a, b channel.Event) bool {
 	return a.ChatID == b.ChatID && a.UserID == b.UserID && a.Kind == b.Kind && a.HappenedAt.Equal(b.HappenedAt) &&
-		a.InviteLink == b.InviteLink && a.InviteLinkName == b.InviteLinkName
+		a.InviteLink == b.InviteLink &&
+		a.InviteLinkName == b.InviteLinkName
 }
 
 func TestMemberHandlerInviteLink(t *testing.T) {
@@ -207,7 +227,15 @@ func TestMemberHandlerSkips(t *testing.T) {
 
 	t.Run("profile not saved", func(t *testing.T) {
 		store := &memStore{err: errors.New("database down")}
-		channel.MemberHandler(store, store, slog.New(slog.DiscardHandler))(t.Context(), nil, change(left(), member()))
+		channel.MemberHandler(
+			store,
+			store,
+			slog.New(slog.DiscardHandler),
+		)(
+			t.Context(),
+			nil,
+			change(left(), member()),
+		)
 
 		if len(store.events) != 0 {
 			t.Errorf("events = %v, want none: the event needs the users row", store.events)

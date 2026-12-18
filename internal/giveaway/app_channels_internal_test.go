@@ -33,7 +33,10 @@ type channelMembers struct {
 	memberErr error // fails every ChatMember when set
 }
 
-func (f *channelMembers) ChatMember(_ context.Context, chatID, userID int64) (models.ChatMember, error) {
+func (f *channelMembers) ChatMember(
+	_ context.Context,
+	chatID, userID int64,
+) (models.ChatMember, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -69,7 +72,11 @@ func newChannelsApp(ids ...int64) (*App, *bytes.Buffer) {
 
 	log := slog.New(slog.NewTextHandler(&logs, nil))
 
-	return &App{reviewer: &Reviewer{channels: fixedChannels(ids)}, primary: primaryChannel, log: log}, &logs
+	return &App{
+		reviewer: &Reviewer{channels: fixedChannels(ids)},
+		primary:  primaryChannel,
+		log:      log,
+	}, &logs
 }
 
 func titled(titles map[int64]string) *fakeSubscriptionTelegram {
@@ -77,7 +84,12 @@ func titled(titles map[int64]string) *fakeSubscriptionTelegram {
 }
 
 func TestMyChannels(t *testing.T) {
-	all := map[int64]string{primaryChannel: "Read Wine", channelA: "A", channelB: "B", channelC: "C"}
+	all := map[int64]string{
+		primaryChannel: "Read Wine",
+		channelA:       "A",
+		channelB:       "B",
+		channelC:       "C",
+	}
 	owner := models.ChatMember{Type: models.ChatMemberTypeOwner, Owner: &models.ChatMemberOwner{}}
 	manageOnly := admin(models.ChatMemberAdministrator{CanManageChat: true})
 	poster := admin(models.ChatMemberAdministrator{CanManageChat: true, CanPostMessages: true})
@@ -107,7 +119,9 @@ func TestMyChannels(t *testing.T) {
 			name: "a read-only admin gets the same lists as a full admin",
 			tg: &channelMembers{
 				fakeSubscriptionTelegram: titled(all),
-				members:                  map[int64]map[int64]models.ChatMember{primaryChannel: {viewer: manageOnly}},
+				members: map[int64]map[int64]models.ChatMember{
+					primaryChannel: {viewer: manageOnly},
+				},
 			},
 			wantMine: []Channel{{ID: primaryChannel, Title: "Read Wine"}},
 			wantPartners: []Channel{
@@ -140,7 +154,11 @@ func TestMyChannels(t *testing.T) {
 				bot: map[int64]models.ChatMember{primaryChannel: poster, channelA: manageOnly},
 			},
 			wantMine: []Channel{
-				{ID: primaryChannel, Title: "Read Wine", ExtraRights: []string{"can_post_messages"}},
+				{
+					ID:          primaryChannel,
+					Title:       "Read Wine",
+					ExtraRights: []string{"can_post_messages"},
+				},
 				{ID: channelA, Title: "A", ExtraRights: []string{}},
 			},
 			wantPartners: []Channel{},
@@ -214,7 +232,9 @@ func TestMyChannelsPrimaryAdminWithUnreadablePartner(t *testing.T) {
 	tg := &channelMembers{
 		fakeSubscriptionTelegram: titled(map[int64]string{primaryChannel: "Read Wine"}),
 		members: map[int64]map[int64]models.ChatMember{
-			primaryChannel: {viewer: {Type: models.ChatMemberTypeOwner, Owner: &models.ChatMemberOwner{}}},
+			primaryChannel: {
+				viewer: {Type: models.ChatMemberTypeOwner, Owner: &models.ChatMemberOwner{}},
+			},
 		},
 	}
 
@@ -224,7 +244,11 @@ func TestMyChannelsPrimaryAdminWithUnreadablePartner(t *testing.T) {
 	}
 
 	if len(got.Partners) != 0 || !strings.Contains(logs.String(), "read channel") {
-		t.Errorf("partners = %+v, logs %q; want the unreadable partner dropped and logged", got.Partners, logs)
+		t.Errorf(
+			"partners = %+v, logs %q; want the unreadable partner dropped and logged",
+			got.Partners,
+			logs,
+		)
 	}
 }
 
@@ -234,7 +258,11 @@ func TestMyChannelsErrors(t *testing.T) {
 		channels Channels
 		tg       *channelMembers
 	}{
-		{"the store fails", failingChannels{}, &channelMembers{fakeSubscriptionTelegram: titled(nil)}},
+		{
+			"the store fails",
+			failingChannels{},
+			&channelMembers{fakeSubscriptionTelegram: titled(nil)},
+		},
 		{
 			"the role lookup fails",
 			fixedChannels{channelA},
@@ -244,7 +272,10 @@ func TestMyChannelsErrors(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			app := &App{reviewer: &Reviewer{channels: tc.channels}, log: slog.New(slog.DiscardHandler)}
+			app := &App{
+				reviewer: &Reviewer{channels: tc.channels},
+				log:      slog.New(slog.DiscardHandler),
+			}
 
 			if _, err := app.MyChannels(t.Context(), tc.tg, viewer, false); err == nil {
 				t.Error("err = nil, want an error")

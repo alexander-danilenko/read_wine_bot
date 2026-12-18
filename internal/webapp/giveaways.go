@@ -18,8 +18,17 @@ type GiveawayReader interface {
 		userID int64,
 		offset, limit int,
 	) (giveaway.Page, []giveaway.View, error)
-	Channels(ctx context.Context, tg giveaway.ChannelReader, lists ...[]giveaway.View) []giveaway.Channel
-	Archived(ctx context.Context, tg giveaway.MemberReader, userID int64, offset, limit int) (giveaway.Page, error)
+	Channels(
+		ctx context.Context,
+		tg giveaway.ChannelReader,
+		lists ...[]giveaway.View,
+	) []giveaway.Channel
+	Archived(
+		ctx context.Context,
+		tg giveaway.MemberReader,
+		userID int64,
+		offset, limit int,
+	) (giveaway.Page, error)
 	Get(ctx context.Context, tg giveaway.MemberReader, userID int64, id uint) (giveaway.View, error)
 }
 
@@ -32,15 +41,37 @@ type GiveawayWriter interface {
 		lang string,
 		f giveaway.Fields,
 	) (giveaway.View, error)
-	Edit(ctx context.Context, tg giveaway.Telegram, userID int64, id uint, c giveaway.Changes) (giveaway.View, error)
-	Move(ctx context.Context, tg giveaway.AppTelegram, userID int64, id uint, link string) (giveaway.View, error)
+	Edit(
+		ctx context.Context,
+		tg giveaway.Telegram,
+		userID int64,
+		id uint,
+		c giveaway.Changes,
+	) (giveaway.View, error)
+	Move(
+		ctx context.Context,
+		tg giveaway.AppTelegram,
+		userID int64,
+		id uint,
+		link string,
+	) (giveaway.View, error)
 }
 
 // GiveawayActions cancels, restores and finishes giveaways. *giveaway.App implements it.
 type GiveawayActions interface {
-	Cancel(ctx context.Context, tg giveaway.AppTelegram, userID int64, id uint) (giveaway.View, error)
+	Cancel(
+		ctx context.Context,
+		tg giveaway.AppTelegram,
+		userID int64,
+		id uint,
+	) (giveaway.View, error)
 	Restore(ctx context.Context, tg giveaway.Telegram, userID int64, id uint) (giveaway.View, error)
-	FinishNow(ctx context.Context, tg giveaway.Telegram, userID int64, id uint) (giveaway.View, error)
+	FinishNow(
+		ctx context.Context,
+		tg giveaway.Telegram,
+		userID int64,
+		id uint,
+	) (giveaway.View, error)
 }
 
 // giveawayBody is a giveaway as the API returns it.
@@ -62,7 +93,10 @@ type giveawayBody struct {
 func (giveawayBody) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
 	if status, ok := s.Properties["status"]; ok {
 		status.Enum = []any{
-			giveaway.StatusActive, giveaway.StatusDue, giveaway.StatusCancelled, giveaway.StatusReview,
+			giveaway.StatusActive,
+			giveaway.StatusDue,
+			giveaway.StatusCancelled,
+			giveaway.StatusReview,
 			giveaway.StatusFinished,
 		}
 	}
@@ -83,7 +117,12 @@ type listChannelBody struct {
 func (o *Operations) toListChannels(cs []giveaway.Channel) []listChannelBody {
 	out := make([]listChannelBody, 0, len(cs))
 	for _, c := range cs {
-		body := listChannelBody{ID: c.ID, Title: c.Title, Username: c.Username, ExtraRights: c.ExtraRights}
+		body := listChannelBody{
+			ID:          c.ID,
+			Title:       c.Title,
+			Username:    c.Username,
+			ExtraRights: c.ExtraRights,
+		}
 		if c.PhotoID != "" {
 			body.Photo = o.photos.URL(c.PhotoID)
 		}
@@ -96,9 +135,17 @@ func (o *Operations) toListChannels(cs []giveaway.Channel) []listChannelBody {
 
 func toBody(v giveaway.View) giveawayBody {
 	return giveawayBody{
-		ID: v.ID, PostLink: v.PostLink, ChatID: v.ChatID, MessageID: v.MessageID, EndsAt: v.EndsAt,
-		Winners: v.Winners, ButtonText: v.ButtonText, AdminLabel: v.AdminLabel, Status: string(v.Status),
-		Participants: v.Participants, CanChange: v.CanChange,
+		ID:           v.ID,
+		PostLink:     v.PostLink,
+		ChatID:       v.ChatID,
+		MessageID:    v.MessageID,
+		EndsAt:       v.EndsAt,
+		Winners:      v.Winners,
+		ButtonText:   v.ButtonText,
+		AdminLabel:   v.AdminLabel,
+		Status:       string(v.Status),
+		Participants: v.Participants,
+		CanChange:    v.CanChange,
 	}
 }
 
@@ -178,16 +225,23 @@ type moveInput struct {
 
 func (o *Operations) registerGiveaways(api huma.API) {
 	huma.Register(api, huma.Operation{
-		OperationID: "listGiveaways", Method: http.MethodGet, Path: "/api/giveaways",
-		Summary: "The primary channel's running giveaways page by page, and results waiting for review",
+		OperationID: "listGiveaways",
+		Method:      http.MethodGet,
+		Path:        "/api/giveaways",
+		Summary:     "The primary channel's running giveaways page by page, and results waiting for review",
 	}, o.listGiveaways)
 	huma.Register(api, huma.Operation{
-		OperationID: "listFinishedGiveaways", Method: http.MethodGet, Path: "/api/giveaways/finished",
-		Summary: "The primary channel's finished and cancelled giveaways, page by page",
+		OperationID: "listFinishedGiveaways",
+		Method:      http.MethodGet,
+		Path:        "/api/giveaways/finished",
+		Summary:     "The primary channel's finished and cancelled giveaways, page by page",
 	}, o.listFinished)
 	huma.Register(api, huma.Operation{
-		OperationID: "createGiveaway", Method: http.MethodPost, Path: "/api/giveaways",
-		Summary: "Create a giveaway and put its join button on the post", DefaultStatus: http.StatusCreated,
+		OperationID:   "createGiveaway",
+		Method:        http.MethodPost,
+		Path:          "/api/giveaways",
+		Summary:       "Create a giveaway and put its join button on the post",
+		DefaultStatus: http.StatusCreated,
 	}, o.createGiveaway)
 	huma.Register(api, huma.Operation{
 		OperationID: "getGiveaway", Method: http.MethodGet, Path: "/api/giveaways/{id}",
@@ -237,7 +291,10 @@ func (o *Operations) registerActions(api huma.API) {
 
 	for _, a := range actions {
 		huma.Register(api, huma.Operation{
-			OperationID: a.id, Method: http.MethodPost, Path: "/api/giveaways/{id}/" + a.path, Summary: a.summary,
+			OperationID: a.id,
+			Method:      http.MethodPost,
+			Path:        "/api/giveaways/{id}/" + a.path,
+			Summary:     a.summary,
 		}, func(ctx context.Context, in *idInput) (*giveawayOutput, error) {
 			c, err := caller(ctx)
 			if err != nil {
@@ -263,7 +320,11 @@ func (o *Operations) listGiveaways(ctx context.Context, in *pageInput) (*listOut
 	}
 
 	out := &listOutput{}
-	out.Body.Giveaways, out.Body.Total, out.Body.Review = toBodies(mine.Views), mine.Total, toBodies(review)
+	out.Body.Giveaways, out.Body.Total, out.Body.Review = toBodies(
+		mine.Views,
+	), mine.Total, toBodies(
+		review,
+	)
 	out.Body.Channels = o.toListChannels(o.reader.Channels(ctx, o.tg, mine.Views, review))
 
 	return out, nil
@@ -315,7 +376,10 @@ func (o *Operations) createGiveaway(ctx context.Context, in *createInput) (*give
 	}
 
 	f := giveaway.Fields{
-		PostLink: in.Body.PostLink, EndsAt: in.Body.EndsAt, Winners: in.Body.Winners, ButtonText: in.Body.ButtonText,
+		PostLink:   in.Body.PostLink,
+		EndsAt:     in.Body.EndsAt,
+		Winners:    in.Body.Winners,
+		ButtonText: in.Body.ButtonText,
 		AdminLabel: in.Body.AdminLabel,
 	}
 	v, err := o.writer.Create(ctx, o.tg, c.User.ID, c.Lang, f)
@@ -352,7 +416,11 @@ func (o *Operations) moveGiveaway(ctx context.Context, in *moveInput) (*giveaway
 }
 
 // giveaway returns v, or the API error for err.
-func (o *Operations) giveaway(ctx context.Context, v giveaway.View, err error) (*giveawayOutput, error) {
+func (o *Operations) giveaway(
+	ctx context.Context,
+	v giveaway.View,
+	err error,
+) (*giveawayOutput, error) {
 	if err != nil {
 		return nil, o.apiErr(ctx, err)
 	}

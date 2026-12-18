@@ -121,7 +121,11 @@ func (s *Service) Join(ctx context.Context, chatID, messageID, userID int64) (Jo
 // checkPost checks, in order, that the admin is a full admin of the channel, the primary one,
 // that the post carries no published or cancelled giveaway and that the bot may edit its
 // posts. It returns the failed outcome and false, or true when every check passes.
-func (s *Service) checkPost(ctx context.Context, tg Telegram, adminID, chatID, messageID int64) (StartResult, bool) {
+func (s *Service) checkPost(
+	ctx context.Context,
+	tg Telegram,
+	adminID, chatID, messageID int64,
+) (StartResult, bool) {
 	log := s.log.With("chat_id", chatID, "message_id", messageID, "user_id", adminID)
 
 	if result, ok := s.checkRole(ctx, tg, adminID, chatID); !ok {
@@ -149,10 +153,23 @@ func (s *Service) checkPost(ctx context.Context, tg Telegram, adminID, chatID, m
 // checkRole checks that the admin is a full admin of the channel, the primary one. It
 // returns the failed outcome and false, or Created and true. A failed lookup is Failed, never
 // NotAdmin.
-func (s *Service) checkRole(ctx context.Context, tg MemberReader, adminID, chatID int64) (StartResult, bool) {
+func (s *Service) checkRole(
+	ctx context.Context,
+	tg MemberReader,
+	adminID, chatID int64,
+) (StartResult, bool) {
 	role, err := roleIn(ctx, tg, s.log, chatID, adminID)
 	if err != nil {
-		s.log.ErrorContext(ctx, "read admin role", "chat_id", chatID, "user_id", adminID, "error", err)
+		s.log.ErrorContext(
+			ctx,
+			"read admin role",
+			"chat_id",
+			chatID,
+			"user_id",
+			adminID,
+			"error",
+			err,
+		)
 
 		return Failed, false
 	}
@@ -171,7 +188,11 @@ func (s *Service) checkRole(ctx context.Context, tg MemberReader, adminID, chatI
 
 // checkBot checks that the bot may run giveaways in the channel. It returns NoRights and
 // false, or Created and true.
-func (s *Service) checkBot(ctx context.Context, tg Telegram, adminID, chatID int64) (StartResult, bool) {
+func (s *Service) checkBot(
+	ctx context.Context,
+	tg Telegram,
+	adminID, chatID int64,
+) (StartResult, bool) {
 	canRun, err := tg.CanRunGiveaways(ctx, chatID)
 	if err != nil || !canRun {
 		s.log.WarnContext(ctx, "check bot rights", "chat_id", chatID, "user_id", adminID,

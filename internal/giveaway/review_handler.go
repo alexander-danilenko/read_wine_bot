@@ -19,7 +19,13 @@ type CreatorLanguages interface {
 // Sender sends the one message with buttons in a user's private chat. *keyboard.Tracker
 // implements it.
 type Sender interface {
-	SendHTML(ctx context.Context, b *bot.Bot, userID int64, text string, rows [][]models.InlineKeyboardButton)
+	SendHTML(
+		ctx context.Context,
+		b *bot.Bot,
+		userID int64,
+		text string,
+		rows [][]models.InlineKeyboardButton,
+	)
 }
 
 // ReviewNotifier tells a drawn giveaway's creator that its results wait for review, with a
@@ -60,6 +66,11 @@ func (n *ReviewNotifier) SendReview(ctx context.Context, b *bot.Bot, g Giveaway)
 		Text:   n.texts.Text(lang, i18n.ReviewOpenApp),
 		WebApp: &models.WebAppInfo{URL: ReviewAppURL(n.appURL, g.ID)},
 	}
-	n.kb.SendHTML(ctx, b, g.CreatedBy, n.texts.Text(lang, i18n.ReviewReady, postLink(g.ChatID, g.MessageID)),
-		[][]models.InlineKeyboardButton{{open}})
+	n.kb.SendHTML(
+		ctx,
+		b,
+		g.CreatedBy,
+		n.texts.Text(lang, i18n.ReviewReady, postLink(g.ChatID, g.MessageID)),
+		[][]models.InlineKeyboardButton{{open}},
+	)
 }

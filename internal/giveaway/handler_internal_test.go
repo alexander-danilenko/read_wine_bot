@@ -13,10 +13,17 @@ import (
 
 func TestIgnoreNotModified(t *testing.T) {
 	// go-telegram/bot wraps a 400 answer as "<ErrorBadRequest>, <description>".
-	notModified := fmt.Errorf("%w, %s", bot.ErrorBadRequest,
-		"Bad Request: message is not modified: specified new message content and reply markup are exactly the same")
+	notModified := fmt.Errorf(
+		"%w, %s",
+		bot.ErrorBadRequest,
+		"Bad Request: message is not modified: specified new message content and reply markup are exactly the same",
+	)
 	noRights := fmt.Errorf("%w, %s", bot.ErrorBadRequest, "Bad Request: message can't be edited")
-	forbidden := fmt.Errorf("%w, %s", bot.ErrorForbidden, "Forbidden: bot is not a member of the channel chat")
+	forbidden := fmt.Errorf(
+		"%w, %s",
+		bot.ErrorForbidden,
+		"Forbidden: bot is not a member of the channel chat",
+	)
 
 	tests := []struct {
 		name string
@@ -31,7 +38,10 @@ func TestIgnoreNotModified(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ignoreNotModified(tt.err); !errors.Is(got, tt.want) || (got == nil) != (tt.want == nil) {
+			if got := ignoreNotModified(
+				tt.err,
+			); !errors.Is(got, tt.want) ||
+				(got == nil) != (tt.want == nil) {
 				t.Errorf("ignoreNotModified(%v) = %v, want %v", tt.err, got, tt.want)
 			}
 		})
@@ -42,10 +52,17 @@ func TestIgnoreGone(t *testing.T) {
 	gone := fmt.Errorf("%w, %s", bot.ErrorBadRequest, "Bad Request: message to edit not found")
 	// Telegram answers this for a deleted channel post.
 	invalid := fmt.Errorf("%w, %s", bot.ErrorBadRequest, "Bad Request: MESSAGE_ID_INVALID")
-	notModified := fmt.Errorf("%w, %s", bot.ErrorBadRequest,
-		"Bad Request: message is not modified: specified new message content and reply markup are exactly the same")
+	notModified := fmt.Errorf(
+		"%w, %s",
+		bot.ErrorBadRequest,
+		"Bad Request: message is not modified: specified new message content and reply markup are exactly the same",
+	)
 	noRights := fmt.Errorf("%w, %s", bot.ErrorBadRequest, "Bad Request: message can't be edited")
-	forbidden := fmt.Errorf("%w, %s", bot.ErrorForbidden, "Forbidden: bot is not a member of the channel chat")
+	forbidden := fmt.Errorf(
+		"%w, %s",
+		bot.ErrorForbidden,
+		"Forbidden: bot is not a member of the channel chat",
+	)
 
 	tests := []struct {
 		name string
@@ -62,7 +79,10 @@ func TestIgnoreGone(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ignoreGone(tt.err); !errors.Is(got, tt.want) || (got == nil) != (tt.want == nil) {
+			if got := ignoreGone(
+				tt.err,
+			); !errors.Is(got, tt.want) ||
+				(got == nil) != (tt.want == nil) {
 				t.Errorf("ignoreGone(%v) = %v, want %v", tt.err, got, tt.want)
 			}
 		})
@@ -112,8 +132,11 @@ func TestJoinText(t *testing.T) {
 func TestCanRunGiveaways(t *testing.T) {
 	admin := func(edit, post bool) models.ChatMember {
 		return models.ChatMember{
-			Type:          models.ChatMemberTypeAdministrator,
-			Administrator: &models.ChatMemberAdministrator{CanEditMessages: edit, CanPostMessages: post},
+			Type: models.ChatMemberTypeAdministrator,
+			Administrator: &models.ChatMemberAdministrator{
+				CanEditMessages: edit,
+				CanPostMessages: post,
+			},
 		}
 	}
 
@@ -127,7 +150,10 @@ func TestCanRunGiveaways(t *testing.T) {
 		{"no edit right", admin(false, true), false},
 		{
 			"not an admin",
-			models.ChatMember{Type: models.ChatMemberTypeMember, Member: &models.ChatMemberMember{}},
+			models.ChatMember{
+				Type:   models.ChatMemberTypeMember,
+				Member: &models.ChatMemberMember{},
+			},
 			false,
 		},
 	}

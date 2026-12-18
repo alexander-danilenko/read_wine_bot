@@ -35,16 +35,20 @@ type Telegram interface {
 	giveaway.ChannelsTelegram
 }
 
-// Domain is the giveaway rules the operations call. *giveaway.App implements every part.
-type Domain interface {
+// Giveaways is the giveaway rules the giveaway and me operations call. *giveaway.App implements it.
+type Giveaways interface {
 	GiveawayReader
 	GiveawayWriter
 	GiveawayActions
+	ChannelLister
+	RoleReader
+}
+
+// Reviews is the review rules the review operations call. *giveaway.App implements it.
+type Reviews interface {
 	ReviewReader
 	ReviewActions
 	WinnersSender
-	ChannelLister
-	RoleReader
 }
 
 // RoleReader reads what a user may do in the app. *giveaway.App implements it.
@@ -60,21 +64,21 @@ type ChannelLister interface {
 	) (giveaway.ChannelLists, error)
 }
 
-// NewOperations returns the API's operations over d. tg makes the Telegram calls, langs saves
+// NewOperations returns the API's operations over g and r. tg makes the Telegram calls, langs saves
 // the language a user picks, and bot is the bot's username for the link that adds it to a partner channel.
 func NewOperations(
-	tg Telegram, d Domain, photos *Photos, langs LanguageSaver, bot string, log *slog.Logger,
+	tg Telegram, g Giveaways, r Reviews, photos *Photos, langs LanguageSaver, bot string, log *slog.Logger,
 ) *Operations {
 	return &Operations{
 		tg:            tg,
-		reader:        d,
-		writer:        d,
-		actions:       d,
-		reviewReader:  d,
-		reviewActions: d,
-		winners:       d,
-		channels:      d,
-		roles:         d,
+		reader:        g,
+		writer:        g,
+		actions:       g,
+		reviewReader:  r,
+		reviewActions: r,
+		winners:       r,
+		channels:      g,
+		roles:         g,
 		langs:         langs,
 		photos:        photos,
 		bot:           bot,
@@ -90,7 +94,13 @@ func (o *Operations) Register(api huma.API) {
 }
 
 // NewMux routes the Mini App: the API behind Auth, and the static files.
-func NewMux(static http.Handler, auth *Auth, ops *Operations, photos *Photos, version string) *http.ServeMux {
+func NewMux(
+	static http.Handler,
+	auth *Auth,
+	ops *Operations,
+	photos *Photos,
+	version string,
+) *http.ServeMux {
 	apiMux := http.NewServeMux()
 	ops.Register(NewAPI(apiMux, version))
 

@@ -92,7 +92,14 @@ func (r *Reviewer) Subscriptions(
 		run(func() {
 			info, err := tg.Channel(ctx, id)
 			if err != nil {
-				log.WarnContext(ctx, "read channel for winner subscriptions", "chat_id", id, "error", err)
+				log.WarnContext(
+					ctx,
+					"read channel for winner subscriptions",
+					"chat_id",
+					id,
+					"error",
+					err,
+				)
 
 				return
 			}
@@ -115,11 +122,25 @@ func (r *Reviewer) Subscriptions(
 }
 
 // subscription checks whether user userID is subscribed to channel chatID.
-func subscription(ctx context.Context, tg SubscriptionTelegram, log *slog.Logger, chatID, userID int64) Subscription {
+func subscription(
+	ctx context.Context,
+	tg SubscriptionTelegram,
+	log *slog.Logger,
+	chatID, userID int64,
+) Subscription {
 	ok, err := tg.IsSubscribed(ctx, chatID, userID)
 	switch {
 	case err != nil:
-		log.WarnContext(ctx, "check winner subscription", "chat_id", chatID, "user_id", userID, "error", err)
+		log.WarnContext(
+			ctx,
+			"check winner subscription",
+			"chat_id",
+			chatID,
+			"user_id",
+			userID,
+			"error",
+			err,
+		)
 
 		return SubscriptionUnknown
 	case ok:
@@ -132,6 +153,7 @@ func subscription(ctx context.Context, tg SubscriptionTelegram, log *slog.Logger
 // readable returns the subscriptions to the channels of infos that are not nil.
 func readable(infos []*ChannelInfo, winners []Winner, subs [][]Subscription) Subscriptions {
 	res := Subscriptions{Of: make(map[int64][]Subscription, len(winners))}
+
 	for _, info := range infos {
 		if info != nil {
 			res.Channels = append(res.Channels, *info)
@@ -140,6 +162,7 @@ func readable(infos []*ChannelInfo, winners []Winner, subs [][]Subscription) Sub
 
 	for w, winner := range winners {
 		kept := make([]Subscription, 0, len(res.Channels))
+
 		for c, info := range infos {
 			if info != nil {
 				kept = append(kept, subs[w][c])

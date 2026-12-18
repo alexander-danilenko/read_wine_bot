@@ -152,8 +152,21 @@ type Auth struct {
 }
 
 // NewAuth checks launch data against botToken. locales are the bot's languages.
-func NewAuth(botToken string, profiles Profiles, langs language.Reader, locales []string, log *slog.Logger) *Auth {
-	return &Auth{botToken: botToken, profiles: profiles, langs: langs, locales: locales, log: log, now: time.Now}
+func NewAuth(
+	botToken string,
+	profiles Profiles,
+	langs language.Reader,
+	locales []string,
+	log *slog.Logger,
+) *Auth {
+	return &Auth{
+		botToken: botToken,
+		profiles: profiles,
+		langs:    langs,
+		locales:  locales,
+		log:      log,
+		now:      time.Now,
+	}
 }
 
 // Wrap returns next behind the check.

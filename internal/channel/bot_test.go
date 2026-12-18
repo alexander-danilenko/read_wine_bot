@@ -37,7 +37,11 @@ func TestBotHandler(t *testing.T) {
 		updates []*models.Update
 		want    *bool // nil for no row
 	}{
-		{"added as admin", []*models.Update{botChange(models.ChatTypeChannel, admin(), date)}, new(true)},
+		{
+			"added as admin",
+			[]*models.Update{botChange(models.ChatTypeChannel, admin(), date)},
+			new(true),
+		},
 		{
 			"removed",
 			[]*models.Update{

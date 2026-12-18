@@ -23,11 +23,8 @@ jobs:
       # The bot embeds the Mini App, so the web build runs before every Go step.
       - run: npm --prefix web ci --ignore-scripts
       - run: npm --prefix web run build
-      - run: go build ./...
-      - run: go test ./...
-      - uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.13 # the version .golangci.yml was tested with, see CLAUDE.md
+      # The same gate as a local run: tidy, build, lint, race tests, vulnerability scan, dead code.
+      - run: make check
 
   markdown:
     runs-on: ubuntu-latest

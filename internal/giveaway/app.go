@@ -76,7 +76,13 @@ func noticeProblems() map[i18n.Key]AppError {
 
 // successNotices are the notices the Editor rules return when an action worked.
 func successNotices() []i18n.Key {
-	return []i18n.Key{i18n.GiveawayCreated, i18n.EditCancelled, i18n.EditRestored, i18n.EditFinishing, i18n.EditMoved}
+	return []i18n.Key{
+		i18n.GiveawayCreated,
+		i18n.EditCancelled,
+		i18n.EditRestored,
+		i18n.EditFinishing,
+		i18n.EditMoved,
+	}
 }
 
 // replyErr returns the AppError a rule's Reply stands for, or nil when the action worked.
@@ -213,7 +219,12 @@ type Page struct {
 // List returns up to limit of the primary channel's running giveaways after the first offset,
 // newest first, whoever created them, and its giveaways whose results wait for review, to an
 // admin of the primary channel.
-func (a *App) List(ctx context.Context, tg MemberReader, userID int64, offset, limit int) (Page, []View, error) {
+func (a *App) List(
+	ctx context.Context,
+	tg MemberReader,
+	userID int64,
+	offset, limit int,
+) (Page, []View, error) {
 	role, err := a.adminRole(ctx, tg, userID)
 	if err != nil {
 		return Page{}, nil, err
@@ -241,7 +252,12 @@ func (a *App) List(ctx context.Context, tg MemberReader, userID int64, offset, l
 // Archived returns up to limit of the primary channel's finished and cancelled giveaways after
 // the first offset, whoever created them, the latest to leave the running list first, to an
 // admin of the primary channel.
-func (a *App) Archived(ctx context.Context, tg MemberReader, userID int64, offset, limit int) (Page, error) {
+func (a *App) Archived(
+	ctx context.Context,
+	tg MemberReader,
+	userID int64,
+	offset, limit int,
+) (Page, error) {
 	role, err := a.adminRole(ctx, tg, userID)
 	if err != nil {
 		return Page{}, err
@@ -389,7 +405,13 @@ func (a *App) Get(ctx context.Context, tg MemberReader, userID int64, id uint) (
 // draft row is only a step inside this call (ADR 0006: button first, then row): the user's
 // earlier draft is deleted, the new one saved, the button attached and the row published. A
 // failure deletes the draft again, so an abandoned form leaves no row.
-func (a *App) Create(ctx context.Context, tg AppTelegram, userID int64, lang string, f Fields) (View, error) {
+func (a *App) Create(
+	ctx context.Context,
+	tg AppTelegram,
+	userID int64,
+	lang string,
+	f Fields,
+) (View, error) {
 	svc := a.ed.svc
 	log := a.log.With("user_id", userID)
 
@@ -453,7 +475,13 @@ func checkWinners(n int) error {
 }
 
 // Edit changes the fields c sets on the creator's unfinished giveaway id.
-func (a *App) Edit(ctx context.Context, tg Telegram, userID int64, id uint, c Changes) (View, error) {
+func (a *App) Edit(
+	ctx context.Context,
+	tg Telegram,
+	userID int64,
+	id uint,
+	c Changes,
+) (View, error) {
 	g, r, ok := a.ed.load(ctx, tg, userID, id)
 	if !ok {
 		return View{}, replyErr(r)
@@ -491,7 +519,9 @@ func (a *App) Edit(ctx context.Context, tg Telegram, userID int64, id uint, c Ch
 		changed.AdminLabel = adminLabel(*c.AdminLabel)
 	}
 
-	if err := replyErr(a.ed.save(ctx, tg, a.log.With("user_id", userID, "giveaway_id", id), g, changed)); err != nil {
+	if err := replyErr(
+		a.ed.save(ctx, tg, a.log.With("user_id", userID, "giveaway_id", id), g, changed),
+	); err != nil {
 		return View{}, err
 	}
 
@@ -516,7 +546,13 @@ func (a *App) FinishNow(ctx context.Context, tg Telegram, userID int64, id uint)
 
 // Move puts the creator's giveaway id on the post link points to, in the same channel,
 // keeping its participants.
-func (a *App) Move(ctx context.Context, tg AppTelegram, userID int64, id uint, link string) (View, error) {
+func (a *App) Move(
+	ctx context.Context,
+	tg AppTelegram,
+	userID int64,
+	id uint,
+	link string,
+) (View, error) {
 	log := a.log.With("user_id", userID, "giveaway_id", id)
 
 	g, r, ok := a.ed.load(ctx, tg, userID, id)
@@ -568,7 +604,16 @@ func (a *App) get(ctx context.Context, userID int64, role Role, id uint) (View, 
 // publish attaches the button to the draft's post and marks the draft published.
 func (a *App) publish(ctx context.Context, tg Telegram, log *slog.Logger, d Giveaway) error {
 	if err := tg.AttachButton(ctx, d.ChatID, d.MessageID, d.ButtonText); err != nil {
-		log.WarnContext(ctx, "attach join button", "chat_id", d.ChatID, "message_id", d.MessageID, "error", err)
+		log.WarnContext(
+			ctx,
+			"attach join button",
+			"chat_id",
+			d.ChatID,
+			"message_id",
+			d.MessageID,
+			"error",
+			err,
+		)
 
 		if errors.Is(err, ErrPostGone) {
 			return &AppError{Code: CodePostGone, Field: FieldPostLink}
@@ -592,7 +637,12 @@ func (a *App) publish(ctx context.Context, tg Telegram, log *slog.Logger, d Give
 }
 
 // parseFields checks the form and returns the giveaway it describes.
-func (a *App) parseFields(ctx context.Context, tg AppTelegram, log *slog.Logger, f Fields) (Giveaway, error) {
+func (a *App) parseFields(
+	ctx context.Context,
+	tg AppTelegram,
+	log *slog.Logger,
+	f Fields,
+) (Giveaway, error) {
 	chatID, messageID, err := a.resolvePost(ctx, tg, log, f.PostLink)
 	if err != nil {
 		return Giveaway{}, err
@@ -634,7 +684,12 @@ func adminLabel(label string) *string {
 }
 
 // resolvePost returns the channel and post a t.me link points to.
-func (a *App) resolvePost(ctx context.Context, tg AppTelegram, log *slog.Logger, link string) (int64, int64, error) {
+func (a *App) resolvePost(
+	ctx context.Context,
+	tg AppTelegram,
+	log *slog.Logger,
+	link string,
+) (int64, int64, error) {
 	chat, messageID, ok := parsePostLink(link)
 	if !ok {
 		return 0, 0, &AppError{Code: CodeInvalidPostLink, Field: FieldPostLink}
@@ -702,13 +757,20 @@ func (a *App) views(ctx context.Context, gs []Giveaway, userID int64, role Role)
 
 	for _, g := range gs {
 		v := View{
-			ID: g.ID, ChatID: g.ChatID, MessageID: g.MessageID, PostLink: postLink(g.ChatID, g.MessageID),
-			Winners: g.Winners, ButtonText: a.ed.label(g), Status: status(g, now), Participants: counts[g.ID],
-			CanChange: role == RoleFull && g.CreatedBy == userID,
+			ID:           g.ID,
+			ChatID:       g.ChatID,
+			MessageID:    g.MessageID,
+			PostLink:     postLink(g.ChatID, g.MessageID),
+			Winners:      g.Winners,
+			ButtonText:   a.ed.label(g),
+			Status:       status(g, now),
+			Participants: counts[g.ID],
+			CanChange:    role == RoleFull && g.CreatedBy == userID,
 		}
 		if g.AdminLabel != nil {
 			v.AdminLabel = *g.AdminLabel
 		}
+
 		if g.EndsAt != nil {
 			v.EndsAt = g.EndsAt.In(kyiv).Format(AppTimeLayout)
 		}
@@ -771,7 +833,12 @@ func (a *App) readChannel(ctx context.Context, tg ChannelReader, id int64) (Chan
 		a.log.WarnContext(ctx, "read channel", "chat_id", id, "error", err)
 	}
 
-	return Channel{ID: id, Title: info.Title, Username: info.Username, PhotoID: info.PhotoID}, err == nil
+	return Channel{
+		ID:       id,
+		Title:    info.Title,
+		Username: info.Username,
+		PhotoID:  info.PhotoID,
+	}, err == nil
 }
 
 // eachChannel calls read for every id, at most checksAtOnce at a time, and returns the

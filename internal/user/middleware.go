@@ -43,7 +43,8 @@ func Middleware(store Recorder, kb Clearer, log *slog.Logger) bot.Middleware {
 
 // isCommand reports whether msg is a command in a private chat.
 func isCommand(msg *models.Message) bool {
-	return msg != nil && msg.From != nil && msg.Chat.Type == models.ChatTypePrivate && strings.HasPrefix(msg.Text, "/")
+	return msg != nil && msg.From != nil && msg.Chat.Type == models.ChatTypePrivate &&
+		strings.HasPrefix(msg.Text, "/")
 }
 
 // sender returns the user behind the update, or nil when it has none. Inline queries, poll

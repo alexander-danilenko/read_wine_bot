@@ -16,15 +16,21 @@ var (
 	// ErrMissingToken means neither the environment nor any .env file sets TELEGRAM_BOT_TOKEN.
 	ErrMissingToken = errors.New("TELEGRAM_BOT_TOKEN is not set")
 	// ErrInvalidToken means TELEGRAM_BOT_TOKEN does not have the <bot id>:<secret> form @BotFather issues.
-	ErrInvalidToken = errors.New("TELEGRAM_BOT_TOKEN is malformed, want <bot id>:<secret> from @BotFather")
+	ErrInvalidToken = errors.New(
+		"TELEGRAM_BOT_TOKEN is malformed, want <bot id>:<secret> from @BotFather",
+	)
 	// ErrMissingDatabaseURL means DATABASE_URL is not set.
 	ErrMissingDatabaseURL = errors.New("DATABASE_URL is not set")
 	// ErrInvalidDatabaseURL means DATABASE_URL is not a postgres:// URL with a host.
-	ErrInvalidDatabaseURL = errors.New("DATABASE_URL is invalid, want postgres://user:password@host:port/database")
+	ErrInvalidDatabaseURL = errors.New(
+		"DATABASE_URL is invalid, want postgres://user:password@host:port/database",
+	)
 	// ErrMissingAppURL means APP_URL is not set.
 	ErrMissingAppURL = errors.New("APP_URL is not set")
 	// ErrInvalidAppURL means APP_URL is not an https:// URL with a host and without a query or fragment.
-	ErrInvalidAppURL = errors.New("APP_URL is invalid, want https://host or https://host/ without a path, ? or #")
+	ErrInvalidAppURL = errors.New(
+		"APP_URL is invalid, want https://host or https://host/ without a path, ? or #",
+	)
 	// ErrInvalidListenAddr means LISTEN_ADDR is not a host:port address.
 	ErrInvalidListenAddr = errors.New("LISTEN_ADDR is invalid, want host:port or :port")
 	// ErrMissingPrimaryChannel means PRIMARY_CHANNEL_ID is not set.
@@ -69,6 +75,7 @@ func Load(ctx context.Context, dir string) (Config, error) {
 	}
 
 	primaryChannel, primaryErr := parsePrimaryChannel(get("PRIMARY_CHANNEL_ID"))
+
 	cfg := Config{
 		TelegramBotToken: get("TELEGRAM_BOT_TOKEN"),
 		DatabaseURL:      get("DATABASE_URL"),
@@ -79,6 +86,7 @@ func Load(ctx context.Context, dir string) (Config, error) {
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = defaultListenAddr
 	}
+
 	if err := errors.Join(cfg.validate(), primaryErr); err != nil {
 		return Config{}, fmt.Errorf("invalid config: %w", err)
 	}

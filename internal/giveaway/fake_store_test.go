@@ -178,7 +178,11 @@ func (f *memStore) ByID(_ context.Context, id uint) (giveaway.Giveaway, error) {
 }
 
 // Archived pages the channel's finished and cancelled giveaways, as Store.Archived.
-func (f *memStore) Archived(_ context.Context, chatID int64, offset, limit int) ([]giveaway.Giveaway, int, error) {
+func (f *memStore) Archived(
+	_ context.Context,
+	chatID int64,
+	offset, limit int,
+) ([]giveaway.Giveaway, int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -213,7 +217,11 @@ func archivedAt(g *giveaway.Giveaway) *time.Time {
 }
 
 // Running pages the channel's published giveaways without winners, as Store.Running.
-func (f *memStore) Running(_ context.Context, chatID int64, offset, limit int) ([]giveaway.Giveaway, int, error) {
+func (f *memStore) Running(
+	_ context.Context,
+	chatID int64,
+	offset, limit int,
+) ([]giveaway.Giveaway, int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -325,7 +333,8 @@ func (f *memStore) violates(g *giveaway.Giveaway) bool {
 	return slices.ContainsFunc(f.ids(), func(id uint) bool {
 		row := f.rows[id]
 
-		return row.CreatedBy == g.CreatedBy && isDraft(row) && (row.ChatID != g.ChatID || row.MessageID != g.MessageID)
+		return row.CreatedBy == g.CreatedBy && isDraft(row) &&
+			(row.ChatID != g.ChatID || row.MessageID != g.MessageID)
 	})
 }
 

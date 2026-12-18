@@ -11,7 +11,12 @@ import (
 
 // ReviewReader shows a results review. *giveaway.App implements it.
 type ReviewReader interface {
-	Review(ctx context.Context, tg giveaway.ReviewTelegramAll, userID int64, id uint) (giveaway.ReviewView, error)
+	Review(
+		ctx context.Context,
+		tg giveaway.ReviewTelegramAll,
+		userID int64,
+		id uint,
+	) (giveaway.ReviewView, error)
 }
 
 // ReviewActions rerolls winners and publishes or skips results. *giveaway.App implements it.
@@ -23,8 +28,20 @@ type ReviewActions interface {
 		id uint,
 		out int64,
 	) (giveaway.ReviewView, error)
-	Publish(ctx context.Context, tg giveaway.ReviewTelegramAll, userID int64, id uint, rerolled int) error
-	Skip(ctx context.Context, tg giveaway.ReviewTelegramAll, userID int64, id uint, rerolled int) error
+	Publish(
+		ctx context.Context,
+		tg giveaway.ReviewTelegramAll,
+		userID int64,
+		id uint,
+		rerolled int,
+	) error
+	Skip(
+		ctx context.Context,
+		tg giveaway.ReviewTelegramAll,
+		userID int64,
+		id uint,
+		rerolled int,
+	) error
 }
 
 // WinnersSender sends the caller the current winners to forward. *giveaway.App implements it.
@@ -111,15 +128,23 @@ func (o *Operations) registerReviews(api huma.API) {
 		Summary: "Replace one winner with another participant",
 	}, o.reroll)
 	huma.Register(api, huma.Operation{
-		OperationID: "publishResults", Method: http.MethodPost, Path: "/api/reviews/{id}/publish",
-		Summary: "Post the results as a reply to the giveaway post", DefaultStatus: http.StatusNoContent,
+		OperationID:   "publishResults",
+		Method:        http.MethodPost,
+		Path:          "/api/reviews/{id}/publish",
+		Summary:       "Post the results as a reply to the giveaway post",
+		DefaultStatus: http.StatusNoContent,
 	}, o.publish)
 	huma.Register(api, huma.Operation{
-		OperationID: "skipResults", Method: http.MethodPost, Path: "/api/reviews/{id}/skip",
-		Summary: "Close the review without posting the results", DefaultStatus: http.StatusNoContent,
+		OperationID:   "skipResults",
+		Method:        http.MethodPost,
+		Path:          "/api/reviews/{id}/skip",
+		Summary:       "Close the review without posting the results",
+		DefaultStatus: http.StatusNoContent,
 	}, o.skip)
 	huma.Register(api, huma.Operation{
-		OperationID: "sendWinners", Method: http.MethodPost, Path: "/api/reviews/{id}/send-winners",
+		OperationID:   "sendWinners",
+		Method:        http.MethodPost,
+		Path:          "/api/reviews/{id}/send-winners",
 		Summary:       "Send the caller the current winners in a private message, to forward to partners",
 		DefaultStatus: http.StatusNoContent,
 	}, o.sendWinners)
@@ -187,7 +212,11 @@ func (o *Operations) sendWinners(ctx context.Context, in *idInput) (*struct{}, e
 }
 
 // review returns v, or the API error for err.
-func (o *Operations) review(ctx context.Context, v giveaway.ReviewView, err error) (*reviewOutput, error) {
+func (o *Operations) review(
+	ctx context.Context,
+	v giveaway.ReviewView,
+	err error,
+) (*reviewOutput, error) {
 	if err != nil {
 		return nil, o.apiErr(ctx, err)
 	}
@@ -197,7 +226,10 @@ func (o *Operations) review(ctx context.Context, v giveaway.ReviewView, err erro
 
 	out.Body.Channels = make([]channelBody, 0, len(v.Channels))
 	for _, ch := range v.Channels {
-		out.Body.Channels = append(out.Body.Channels, channelBody{ID: ch.ID, Title: ch.Title, Username: ch.Username})
+		out.Body.Channels = append(
+			out.Body.Channels,
+			channelBody{ID: ch.ID, Title: ch.Title, Username: ch.Username},
+		)
 	}
 
 	out.Body.Winners = make([]winnerBody, 0, len(v.Winners))
@@ -208,7 +240,11 @@ func (o *Operations) review(ctx context.Context, v giveaway.ReviewView, err erro
 		}
 
 		out.Body.Winners = append(out.Body.Winners, winnerBody{
-			UserID: w.UserID, FirstName: w.FirstName, LastName: w.LastName, Username: w.Username, Place: w.Place,
+			UserID:        w.UserID,
+			FirstName:     w.FirstName,
+			LastName:      w.LastName,
+			Username:      w.Username,
+			Place:         w.Place,
 			Subscriptions: subs,
 		})
 	}

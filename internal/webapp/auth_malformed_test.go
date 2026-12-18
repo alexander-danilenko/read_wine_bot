@@ -46,7 +46,11 @@ func TestVerifyMalformedFields(t *testing.T) {
 			want:     webapp.ErrInitDataNoUser,
 		},
 		{name: "no hash", initData: "auth_date=" + authDate, want: webapp.ErrInitDataMalformed},
-		{name: "hash not hex", initData: "auth_date=" + authDate + "&hash=zz", want: webapp.ErrInitDataMalformed},
+		{
+			name:     "hash not hex",
+			initData: "auth_date=" + authDate + "&hash=zz",
+			want:     webapp.ErrInitDataMalformed,
+		},
 	}
 
 	for _, tc := range tests {

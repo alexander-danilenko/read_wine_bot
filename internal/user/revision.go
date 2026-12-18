@@ -94,8 +94,14 @@ func (s *Store) Record(ctx context.Context, p Profile) error {
 		}
 
 		return tx.Create(&Revision{
-			UserID: u.TelegramID, Number: u.Revision, IsBot: u.IsBot, FirstName: u.FirstName,
-			LastName: u.LastName, Username: u.Username, LanguageCode: u.LanguageCode, IsPremium: u.IsPremium,
+			UserID:       u.TelegramID,
+			Number:       u.Revision,
+			IsBot:        u.IsBot,
+			FirstName:    u.FirstName,
+			LastName:     u.LastName,
+			Username:     u.Username,
+			LanguageCode: u.LanguageCode,
+			IsPremium:    u.IsPremium,
 		}).Error
 	})
 	if err != nil {

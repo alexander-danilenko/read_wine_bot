@@ -49,10 +49,22 @@ func (a *App) adminRole(ctx context.Context, tg MemberReader, userID int64) (Rol
 
 // roleIn returns userID's role from their member record in primary, the primary channel, as
 // App.Role describes.
-func roleIn(ctx context.Context, tg MemberReader, log *slog.Logger, primary, userID int64) (Role, error) {
+func roleIn(
+	ctx context.Context,
+	tg MemberReader,
+	log *slog.Logger,
+	primary, userID int64,
+) (Role, error) {
 	m, err := tg.ChatMember(ctx, primary, userID)
 	if errors.Is(err, bot.ErrorForbidden) || errors.Is(err, bot.ErrorBadRequest) {
-		log.ErrorContext(ctx, "bot cannot read the primary channel", "chat_id", primary, "error", err)
+		log.ErrorContext(
+			ctx,
+			"bot cannot read the primary channel",
+			"chat_id",
+			primary,
+			"error",
+			err,
+		)
 	}
 
 	if err != nil {

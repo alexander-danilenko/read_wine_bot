@@ -72,7 +72,12 @@ func reviewErr(r ReviewReply, staleCode string) error {
 }
 
 // Review returns the results review of giveaway id, to any current admin of its channel.
-func (a *App) Review(ctx context.Context, tg ReviewTelegramAll, userID int64, id uint) (ReviewView, error) {
+func (a *App) Review(
+	ctx context.Context,
+	tg ReviewTelegramAll,
+	userID int64,
+	id uint,
+) (ReviewView, error) {
 	r := a.reviewer.Show(ctx, tg, userID, id)
 	if err := reviewErr(r, CodeReviewClosed); err != nil {
 		return ReviewView{}, err
@@ -82,7 +87,13 @@ func (a *App) Review(ctx context.Context, tg ReviewTelegramAll, userID int64, id
 }
 
 // Reroll replaces winner out of giveaway id with another eligible participant.
-func (a *App) Reroll(ctx context.Context, tg ReviewTelegramAll, userID int64, id uint, out int64) (ReviewView, error) {
+func (a *App) Reroll(
+	ctx context.Context,
+	tg ReviewTelegramAll,
+	userID int64,
+	id uint,
+	out int64,
+) (ReviewView, error) {
 	r := a.reviewer.Reroll(ctx, tg, userID, id, out)
 	if err := reviewErr(r, CodeStale); err != nil {
 		return ReviewView{}, err
@@ -93,7 +104,13 @@ func (a *App) Reroll(ctx context.Context, tg ReviewTelegramAll, userID int64, id
 
 // Publish posts the results of giveaway id to its channel, if their rerolled-out count is
 // still rerolled.
-func (a *App) Publish(ctx context.Context, tg ReviewTelegramAll, userID int64, id uint, rerolled int) error {
+func (a *App) Publish(
+	ctx context.Context,
+	tg ReviewTelegramAll,
+	userID int64,
+	id uint,
+	rerolled int,
+) error {
 	return reviewErr(a.reviewer.Publish(ctx, tg, userID, id, rerolled), CodeStale)
 }
 
@@ -104,7 +121,13 @@ func (a *App) SendWinners(ctx context.Context, tg ReviewTelegramAll, userID int6
 
 // Skip closes the review of giveaway id without posting, if the rerolled-out count is still
 // rerolled.
-func (a *App) Skip(ctx context.Context, tg ReviewTelegramAll, userID int64, id uint, rerolled int) error {
+func (a *App) Skip(
+	ctx context.Context,
+	tg ReviewTelegramAll,
+	userID int64,
+	id uint,
+	rerolled int,
+) error {
 	return reviewErr(a.reviewer.Skip(ctx, tg, userID, id, rerolled), CodeStale)
 }
 
@@ -125,8 +148,12 @@ func (a *App) reviewView(
 
 	for _, w := range r.Results.Winners {
 		winners = append(winners, WinnerView{
-			UserID: w.TelegramID, FirstName: w.FirstName, LastName: w.LastName, Username: w.Username,
-			Place: w.Place, Subscriptions: subs.Of[w.TelegramID],
+			UserID:        w.TelegramID,
+			FirstName:     w.FirstName,
+			LastName:      w.LastName,
+			Username:      w.Username,
+			Place:         w.Place,
+			Subscriptions: subs.Of[w.TelegramID],
 		})
 	}
 

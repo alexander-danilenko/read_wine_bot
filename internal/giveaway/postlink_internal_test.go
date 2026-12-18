@@ -35,7 +35,12 @@ func TestParsePostLink(t *testing.T) {
 		ok        bool
 	}{
 		{input: "https://t.me/c/4213611049/20", chat: "-1004213611049", messageID: 20, ok: true},
-		{input: " https://t.me/c/4213611049/20?single ", chat: "-1004213611049", messageID: 20, ok: true},
+		{
+			input:     " https://t.me/c/4213611049/20?single ",
+			chat:      "-1004213611049",
+			messageID: 20,
+			ok:        true,
+		},
 		{input: "https://t.me/read_wine/1973", chat: "@read_wine", messageID: 1973, ok: true},
 		{input: "https://t.me/c/4213611049"},
 		{input: "https://t.me/c/4213611049/0"},

@@ -57,7 +57,13 @@ func NewDrawer(
 	reviews ReviewSender, now func() time.Time, log *slog.Logger, primary int64,
 ) *Drawer {
 	return &Drawer{
-		store: store, filter: filter, shuffle: shuffle, reviews: reviews, now: now, log: log, primary: primary,
+		store:   store,
+		filter:  filter,
+		shuffle: shuffle,
+		reviews: reviews,
+		now:     now,
+		log:     log,
+		primary: primary,
 	}
 }
 
@@ -137,7 +143,10 @@ func pickFiltered(
 	g Giveaway, candidates []user.User, n int,
 ) ([]user.User, error) {
 	// Walking a shuffled list draws without replacement, so nobody is picked twice.
-	shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
+	shuffle(
+		len(candidates),
+		func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] },
+	)
 
 	picked := make([]user.User, 0, min(n, len(candidates)))
 	for _, c := range candidates {

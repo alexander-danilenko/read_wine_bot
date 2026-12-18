@@ -27,7 +27,12 @@ func TestLoad(t *testing.T) {
 		wantErr error
 	}{
 		{name: "env var only", env: "123456:AAH-secret_x", want: "123456:AAH-secret_x"},
-		{name: "file in start dir", files: map[string]string{"a": "TELEGRAM_BOT_TOKEN=1:a\n"}, start: "a", want: "1:a"},
+		{
+			name:  "file in start dir",
+			files: map[string]string{"a": "TELEGRAM_BOT_TOKEN=1:a\n"},
+			start: "a",
+			want:  "1:a",
+		},
 		{
 			name:  "inherits from parent",
 			files: map[string]string{".": "TELEGRAM_BOT_TOKEN=1:root\n", "a/b": "OTHER=x\n"},
@@ -35,8 +40,11 @@ func TestLoad(t *testing.T) {
 			want:  "1:root",
 		},
 		{
-			name:  "nearer file overrides parent",
-			files: map[string]string{".": "TELEGRAM_BOT_TOKEN=1:root\n", "a": "TELEGRAM_BOT_TOKEN=2:a\n"},
+			name: "nearer file overrides parent",
+			files: map[string]string{
+				".": "TELEGRAM_BOT_TOKEN=1:root\n",
+				"a": "TELEGRAM_BOT_TOKEN=2:a\n",
+			},
 			start: "a/b",
 			want:  "2:a",
 		},
@@ -115,8 +123,11 @@ func TestLoadDatabaseURL(t *testing.T) {
 		url      string
 		wantErrs []error
 	}{
-		//nolint:gosec // G101: a fake password in a test URL
-		{name: "postgres scheme", token: token, url: "postgres://bot:p4ss@db.example:5432/bot?sslmode=disable"},
+		{
+			name:  "postgres scheme",
+			token: token,
+			url:   "postgres://bot:p4ss@db.example:5432/bot?sslmode=disable",
+		},
 		{name: "postgresql scheme", token: token, url: "postgresql://db.example/bot"},
 		{name: "missing", token: token, wantErrs: []error{config.ErrMissingDatabaseURL}},
 		{
@@ -131,14 +142,22 @@ func TestLoadDatabaseURL(t *testing.T) {
 			url:      "host=db.example password=p4ss dbname=bot",
 			wantErrs: []error{config.ErrInvalidDatabaseURL},
 		},
-		{name: "no host", token: token, url: "postgres:///bot", wantErrs: []error{config.ErrInvalidDatabaseURL}},
+		{
+			name:     "no host",
+			token:    token,
+			url:      "postgres:///bot",
+			wantErrs: []error{config.ErrInvalidDatabaseURL},
+		},
 		{
 			name:     "unparsable",
 			token:    token,
 			url:      "postgres://p4ss@db:port/bot",
 			wantErrs: []error{config.ErrInvalidDatabaseURL},
 		},
-		{name: "every problem in one error", wantErrs: []error{config.ErrMissingToken, config.ErrMissingDatabaseURL}},
+		{
+			name:     "every problem in one error",
+			wantErrs: []error{config.ErrMissingToken, config.ErrMissingDatabaseURL},
+		},
 	}
 
 	for _, tc := range tests {
@@ -181,7 +200,12 @@ func TestLoadAppURLAndListenAddr(t *testing.T) {
 		{name: "https root", appURL: appURL, wantListen: ":8080"},
 		{name: "https without slash", appURL: "https://bot.example", wantListen: ":8080"},
 		{name: "with path", appURL: "https://bot.example/app", wantErr: config.ErrInvalidAppURL},
-		{name: "listen addr set", appURL: appURL, listenAddr: "127.0.0.1:9000", wantListen: "127.0.0.1:9000"},
+		{
+			name:       "listen addr set",
+			appURL:     appURL,
+			listenAddr: "127.0.0.1:9000",
+			wantListen: "127.0.0.1:9000",
+		},
 		{name: "app url missing", wantErr: config.ErrMissingAppURL},
 		{name: "http scheme", appURL: "http://bot.example/app", wantErr: config.ErrInvalidAppURL},
 		{name: "no host", appURL: "https:///app", wantErr: config.ErrInvalidAppURL},

@@ -29,7 +29,15 @@ func newMeMux(t *testing.T, fake *fakeGiveaways, users *fakeUsers) *http.ServeMu
 	t.Helper()
 
 	log := slog.New(slog.DiscardHandler)
-	ops := webapp.NewOperations(nil, fake, webapp.NewPhotos(testToken, nil, log), users, testBot, log)
+	ops := webapp.NewOperations(
+		nil,
+		fake,
+		fake,
+		webapp.NewPhotos(testToken, nil, log),
+		users,
+		testBot,
+		log,
+	)
 
 	return newUsersMux(t, ops, users)
 }
@@ -59,7 +67,10 @@ func TestMeLinks(t *testing.T) {
 
 	got := decodeMe(t, rec)
 	if got.AddLink != nil {
-		t.Errorf("add_link = %q, want none: the app no longer adds the bot to giveaway channels", *got.AddLink)
+		t.Errorf(
+			"add_link = %q, want none: the app no longer adds the bot to giveaway channels",
+			*got.AddLink,
+		)
 	}
 
 	if got.PartnerLink != "https://t.me/"+testBot+"?startchannel&admin=manage_chat" {
@@ -87,7 +98,8 @@ func TestMeRoleLookupFails(t *testing.T) {
 	mux := newMeMux(t, &fakeGiveaways{err: errors.New("telegram is down")}, &fakeUsers{})
 
 	rec := call(t, mux, "/api/me", &models.User{ID: 42})
-	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), `"internal"`) {
+	if rec.Code != http.StatusInternalServerError ||
+		!strings.Contains(rec.Body.String(), `"internal"`) {
 		t.Errorf("code = %d, body %s; want 500 internal", rec.Code, rec.Body)
 	}
 }
@@ -101,7 +113,11 @@ func TestSetLanguage(t *testing.T) {
 		t.Fatalf("code = %d, body %s", rec.Code, rec.Body)
 	}
 
-	if got := decodeMe(t, rec); got.Language != "en" || got.Role != "full" || got.PartnerLink == "" {
+	if got := decodeMe(
+		t,
+		rec,
+	); got.Language != "en" || got.Role != "full" ||
+		got.PartnerLink == "" {
 		t.Errorf("answer = %+v, want the whole me body in en with role full", got)
 	}
 
@@ -169,7 +185,12 @@ func TestMyChannels(t *testing.T) {
 		)
 	}
 
-	if want := []channel{{ID: -1002, Title: "B", Username: "b_wine"}}; !reflect.DeepEqual(got.Partners, want) {
+	if want := []channel{
+		{ID: -1002, Title: "B", Username: "b_wine"},
+	}; !reflect.DeepEqual(
+		got.Partners,
+		want,
+	) {
 		t.Errorf("partners = %+v, want B with extra_rights null", got.Partners)
 	}
 
@@ -184,6 +205,10 @@ func TestMyChannels(t *testing.T) {
 		&models.User{ID: 42},
 	); rec.Code != http.StatusOK ||
 		!fake.asPartner {
-		t.Errorf("code = %d, asPartner = %v with as_partner=true, want 200 and true", rec.Code, fake.asPartner)
+		t.Errorf(
+			"code = %d, asPartner = %v with as_partner=true, want 200 and true",
+			rec.Code,
+			fake.asPartner,
+		)
 	}
 }

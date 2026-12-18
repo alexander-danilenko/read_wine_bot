@@ -17,7 +17,11 @@ func TestState(t *testing.T) {
 		want giveaway.State
 	}{
 		{name: "before the end", g: giveaway.Giveaway{EndsAt: &later}, want: giveaway.Active},
-		{name: "after the end without winners", g: giveaway.Giveaway{EndsAt: &earlier}, want: giveaway.Due},
+		{
+			name: "after the end without winners",
+			g:    giveaway.Giveaway{EndsAt: &earlier},
+			want: giveaway.Due,
+		},
 		{name: "at the end", g: giveaway.Giveaway{EndsAt: &now}, want: giveaway.Due},
 		{
 			name: "winners recorded",

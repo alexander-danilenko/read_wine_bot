@@ -14,7 +14,11 @@ const appURL = "https://bot.example/app"
 
 func TestSendReviewToCreator(t *testing.T) {
 	h := newHandlerSetup(t)
-	g := publish(t, h.store, &giveaway.Giveaway{ChatID: channelID, MessageID: 42, CreatedBy: adminID, Language: "en"})
+	g := publish(
+		t,
+		h.store,
+		&giveaway.Giveaway{ChatID: channelID, MessageID: 42, CreatedBy: adminID, Language: "en"},
+	)
 	h.users.keyboard[adminID] = 77 // an older message with buttons
 
 	giveaway.NewReviewNotifier(h.users, h.texts, h.kb, appURL, slog.New(slog.DiscardHandler)).
@@ -42,13 +46,20 @@ func TestSendReviewToCreator(t *testing.T) {
 
 func TestSendReviewInCreatorsLanguage(t *testing.T) {
 	h := newHandlerSetup(t)
-	g := publish(t, h.store, &giveaway.Giveaway{ChatID: channelID, MessageID: 42, CreatedBy: adminID, Language: "en"})
+	g := publish(
+		t,
+		h.store,
+		&giveaway.Giveaway{ChatID: channelID, MessageID: 42, CreatedBy: adminID, Language: "en"},
+	)
 	h.users.language[adminID] = "uk"
 
 	giveaway.NewReviewNotifier(h.users, h.texts, h.kb, appURL, slog.New(slog.DiscardHandler)).
 		SendReview(t.Context(), h.bot, g)
 
-	if rows := h.keyboard(t); len(rows) != 1 || rows[0][0].Text != h.texts.Text("uk", "review.open_app") {
+	if rows := h.keyboard(
+		t,
+	); len(rows) != 1 ||
+		rows[0][0].Text != h.texts.Text("uk", "review.open_app") {
 		t.Errorf("rows = %+v, want the Ukrainian button", rows)
 	}
 }

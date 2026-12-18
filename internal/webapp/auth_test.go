@@ -93,11 +93,21 @@ func TestVerify(t *testing.T) {
 		wantErr  error
 	}{
 		{name: "valid, name with + and %", initData: valid},
-		{name: "signature field is signed too", initData: signInitData(t, testToken, withSignature)},
-		{name: "23 hours old", initData: signInitData(t, testToken, launchFields(t, alice, now.Add(-23*time.Hour)))},
+		{
+			name:     "signature field is signed too",
+			initData: signInitData(t, testToken, withSignature),
+		},
+		{
+			name:     "23 hours old",
+			initData: signInitData(t, testToken, launchFields(t, alice, now.Add(-23*time.Hour))),
+		},
 		{name: "empty", wantErr: webapp.ErrNoInitData},
 		{name: "not a query", initData: "%zz", wantErr: webapp.ErrInitDataMalformed},
-		{name: "no hash", initData: "auth_date=1&user=%7B%7D", wantErr: webapp.ErrInitDataMalformed},
+		{
+			name:     "no hash",
+			initData: "auth_date=1&user=%7B%7D",
+			wantErr:  webapp.ErrInitDataMalformed,
+		},
 		{name: "altered field", initData: altered.Encode(), wantErr: webapp.ErrInitDataSignature},
 		{
 			name:     "other bot's token",
@@ -114,7 +124,11 @@ func TestVerify(t *testing.T) {
 			initData: signInitData(t, testToken, launchFields(t, alice, now.Add(time.Hour))),
 			wantErr:  webapp.ErrInitDataExpired,
 		},
-		{name: "no user", initData: signInitData(t, testToken, noUser), wantErr: webapp.ErrInitDataNoUser},
+		{
+			name:     "no user",
+			initData: signInitData(t, testToken, noUser),
+			wantErr:  webapp.ErrInitDataNoUser,
+		},
 	}
 
 	for _, tc := range tests {
@@ -188,7 +202,13 @@ func TestAuthWrap(t *testing.T) {
 			wantLang:   "uk",
 			wantCalled: true,
 		},
-		{name: "telegram language next", header: authorize(t, alice), wantCode: 200, wantLang: "en", wantCalled: true},
+		{
+			name:       "telegram language next",
+			header:     authorize(t, alice),
+			wantCode:   200,
+			wantLang:   "en",
+			wantCalled: true,
+		},
 		{
 			name:       "unsupported language falls back to uk",
 			header:     authorize(t, models.User{ID: 42, LanguageCode: "de"}),
@@ -197,14 +217,29 @@ func TestAuthWrap(t *testing.T) {
 			wantCalled: true,
 		},
 		{name: "no header", wantCode: http.StatusUnauthorized},
-		{name: "wrong scheme", header: strings.Replace(authorize(t, alice), "tma ", "Bearer ", 1), wantCode: 401},
-		{name: "profile not saved", header: authorize(t, alice), recordErr: errors.New("db down"), wantCode: 500},
+		{
+			name:     "wrong scheme",
+			header:   strings.Replace(authorize(t, alice), "tma ", "Bearer ", 1),
+			wantCode: 401,
+		},
+		{
+			name:      "profile not saved",
+			header:    authorize(t, alice),
+			recordErr: errors.New("db down"),
+			wantCode:  500,
+		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			users := &fakeUsers{saved: map[int64]string{42: tc.saved}, recordErr: tc.recordErr}
-			auth := webapp.NewAuth(testToken, users, users, []string{"en", "uk"}, slog.New(slog.DiscardHandler))
+			auth := webapp.NewAuth(
+				testToken,
+				users,
+				users,
+				[]string{"en", "uk"},
+				slog.New(slog.DiscardHandler),
+			)
 
 			var got webapp.Caller
 
@@ -223,7 +258,13 @@ func TestAuthWrap(t *testing.T) {
 			h.ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode || called != tc.wantCalled {
-				t.Fatalf("code, called = %d, %v, want %d, %v", rec.Code, called, tc.wantCode, tc.wantCalled)
+				t.Fatalf(
+					"code, called = %d, %v, want %d, %v",
+					rec.Code,
+					called,
+					tc.wantCode,
+					tc.wantCalled,
+				)
 			}
 
 			if !called {

@@ -1,75 +1,95 @@
-# golangci-lint v2 — https://golangci-lint.run/docs/configuration/
-# Every linter is on except the short list below; each disabled linter says why.
+# golangci-lint v2: every linter on, a documented few off. `make lint` runs it; `make check` runs every gate.
 #   golangci-lint run ./...                  # lint the whole module
 #   golangci-lint run --fix ./internal/i18n/ # autofix and format one package (never a single file)
 #   golangci-lint config verify              # validate this file
 version: "2"
 
+run:
+  timeout: 5m
+
 linters:
   default: all
   disable:
-    - depguard # needs a hand-kept import allow-list; CLAUDE.md's approved-module rule covers it
-    - gomodguard # same allow-list approach as depguard
-    - gomodguard_v2 # same allow-list approach as depguard
-    - exhaustruct # deprecated duplicate of exhaustruct_v5
-    - exhaustruct_v5 # zero-value structs are idiomatic Go; forcing every field is noise
-    - wsl # deprecated duplicate of wsl_v5
-    - wsl_v5 # blank-line style only, no bug-finding value
-    - nlreturn # same blank-line family as wsl
-    - noinlineerr # bans `if err := f(); err != nil`, an idiomatic Go form
-    - varnamelen # rejects the conventional short names ctx, db, r, w, tx
-    - lll # golines (below) already wraps long lines
+    - exhaustruct # demands every field at every literal; fights useful zero values
+    - exhaustruct_v5 # its successor; same reason
+    - varnamelen # short names (i, o, ok, err, ctx) read fine in small scopes
+    - noinlineerr # forbids `if err := f(); err != nil`, the canonical idiom
+    - err113 # an application's error text is prose for people, built with fmt.Errorf
+    - wrapcheck # forces a wrap on every returned error, even when the message is already complete
+    - paralleltest # demands t.Parallel in every test; opt in per test instead
+    - wsl # superseded by wsl_v5, which stays on
+    - gomodguard # superseded by gomodguard_v2, which stays on
     - gosmopolitan # flags non-Latin string literals; bot replies may be Cyrillic
-    - testpackage # forces black-box tests only, blocking tests of unexported helpers
-    - paralleltest # forces t.Parallel everywhere; tests that call t.Setenv cannot run in parallel
+
   settings:
+    depguard:
+      rules:
+        # The dependency allowlist: an import outside it fails the lint, so a new module is a
+        # decision the owner makes by adding a line here (see CLAUDE.md, Dependencies).
+        dependencies:
+          files: ["$all"]
+          allow:
+            - $gostd
+            - github.com/alexander-danilenko/read_wine_bot
+            - github.com/go-telegram/bot
+            - github.com/danielgtaylor/huma/v2
+            - gorm.io/gorm
+            - gorm.io/driver/postgres
     errcheck:
-      check-type-assertions: true
-      check-blank: true
+      check-type-assertions: true # `v := x.(T)` panics on a mismatch; require the `, ok` form
+      check-blank: true # `_ = f()` hides an error as surely as ignoring it
+    exhaustive:
+      default-signifies-exhaustive: false # a switch over a constant set names every value
     govet:
       enable-all: true
       disable:
-        - fieldalignment # memory micro-optimisation that reorders struct fields unreadably
+        - fieldalignment # reorders struct fields for bytes, against readability
+    interfacebloat:
+      max: 5 # a larger interface is usually several, or a concrete type
+    iface:
+      enable: [identical, unused, opaque]
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    cyclop:
+      max-complexity: 15
+    gocognit:
+      min-complexity: 20
+    funlen:
+      lines: 80
+      statements: 50
+    lll:
+      line-length: 120
     tagliatelle:
       case:
         rules:
           json: snake # Telegram Bot API JSON is snake_case
-    nolintlint:
-      require-explanation: true
-      require-specific: true
     forbidigo:
       forbid:
         - pattern: ^(fmt\.Print(|f|ln)|print|println)$ # forbidigo's default, restated because forbid replaces it
         - pattern: ^log\.(Print|Fatal|Panic)(|f|ln)$
           msg: log with log/slog and key-value attributes
+
   exclusions:
-    generated: strict
+    generated: lax
     presets:
-      - comments
       - std-error-handling
-      - common-false-positives
     rules:
+      # Tests may be long, repeat literals and read fixtures by path.
       - path: _test\.go
-        linters:
-          - funlen
-          - dupl
-          - gocognit
-          - err113
-          - wrapcheck
-          - mnd
-          - goconst
+        linters: [funlen, dupl, gocognit, cyclop, lll, goconst, gosec, mnd]
+      # Go cannot split a struct tag, and a GORM column comment or an OpenAPI doc lives in one.
+      - source: '`(gorm|doc|json):"'
+        linters: [lll]
+      # A table or index comment is one SQL string the database stores whole.
+      - source: "COMMENT ON (TABLE|INDEX)"
+        linters: [lll]
 
 formatters:
   enable:
-    - gofumpt
-    - goimports
-    - golines
+    - gofumpt # stricter gofmt
+    - goimports # groups and sorts imports
   settings:
-    gofumpt:
-      extra:
-        group-params: true
     goimports:
       local-prefixes:
-        - github.com/alexander-danilenko/read_wine_giveaway_bot
-    golines:
-      max-len: 120
+        - github.com/alexander-danilenko/read_wine_bot
