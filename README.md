@@ -97,13 +97,18 @@ The bot checks every setting, the database and its rights in the channel at star
 
 ```sh
 git clone https://github.com/alexander-danilenko/read_wine_bot.git && cd read_wine_bot
-npm --prefix web ci --ignore-scripts && npm --prefix web run build
-go build .
-cp .env.example .env    # fill in development values, with APP_URL=https://bot-local.readwine.com.ua
+make                    # setup: Go modules, the Mini App's npm packages, and .env from .env.example
+                        # fill in .env with development values, with APP_URL=https://bot-local.readwine.com.ua
 echo "127.0.0.1 bot-local.readwine.com.ua" | sudo tee -a /etc/hosts
 sudo caddy start        # serves the Caddyfile: local HTTPS in front of :8080
-./read_wine_bot
+make run                # builds the Mini App and runs the bot
 ```
+
+| Command | What it does |
+| --- | --- |
+| `make check` | Every gate: web type-check, lint and audit, Go build, lint, race tests, vulnerability scan, dead code, workflow lint. CI runs the same |
+| `make fmt` | Format the Go code |
+| `make nuke` | Delete installed packages and builds, so `make` starts from scratch; keeps `.env` |
 
 ## 📄 License
 

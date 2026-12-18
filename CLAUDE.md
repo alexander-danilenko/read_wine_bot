@@ -20,11 +20,13 @@ Use issue references without being asked:
 
 | Command | Purpose |
 | --- | --- |
-| `npm --prefix web ci --ignore-scripts` | Install the Mini App's npm packages from the lockfile |
-| `npm --prefix web run build` | Build the Mini App into `internal/webapp/dist`, which the binary embeds; run it before `go run .` |
-| `make check` | Every gate: tidy, build, lint, race-detecting tests, `govulncheck`, dead code. A task is done only when it passes; CI runs the same command |
+| `make setup` | The default goal (plain `make`): prepare a fresh clone. It downloads Go modules, creates `.env` from `.env.example` when missing, installs the Mini App's npm packages, and prints the Go and Node versions required next to the installed ones. Safe to repeat |
+| `make nuke` | Delete the npm packages, generated API types, the built Mini App, the bot binary and GoReleaser's `dist/`, and clear Go's build cache (shared by every Go project on the machine, so the next builds compile from scratch); keeps `.env` and Go's module cache. `make setup` starts again from scratch |
+| `make -C web -B setup` | Reinstall the Mini App's npm packages from the lockfile. Every make target that needs them installs them on its own when they are missing or the lockfile changed |
+| `make run` | Build the Mini App into `internal/webapp/dist`, which the binary embeds, then run the bot (`go run .`) |
+| `make check` | Every gate: `web-check` (the web gate), tidy, `build` (the Mini App, then the bot), lint, race-detecting tests, `govulncheck`, dead code, `actionlint`. A task is done only when it passes; CI runs the same command |
 | `make fmt` | Format with gofumpt and goimports |
-| `npm --prefix web run lint` | Strict TypeScript and React lint (`web/eslint.config.js`); must report 0 problems. `build` runs it too |
+| `make -C web check` | The Mini App gate: type-check, strict TypeScript and React lint (`web/eslint.config.js`), `npm audit`. |
 | `go run .` | Run the bot |
 | `go build .` | Build the bot binary `./read_wine_bot` |
 | `go build ./...` | Compile everything |
@@ -35,9 +37,9 @@ Use issue references without being asked:
 | `markdownlint-cli2 --fix "**/*.md"` | Format all Markdown |
 | `actionlint` | Lint `.github/workflows`; every `uses:` and container image runs at its stable major tag (for example `@v7`, `postgres:18`), never a commit SHA or digest, so patch and security releases arrive without a commit |
 
-Tools: `brew install go node golangci-lint markdownlint-cli2 jq actionlint`. `make` runs golangci-lint, govulncheck and deadcode at `@latest` through `go run`, so a new release can report a finding in unchanged code: fix it like any other.
+Tools: `brew install go node golangci-lint markdownlint-cli2 jq actionlint`. `make` runs golangci-lint, govulncheck, deadcode and actionlint at `@latest` through `go run`, so a new release can report a finding in unchanged code: fix it like any other.
 
-Config comes only from environment variables and `.env` files: copy `.env.example` to `.env`. `internal/config` reads `.env` in the working directory and in every parent directory up to `/`, then validates the result (Fail fast in [CODING_STANDARDS.md](CODING_STANDARDS.md)). A nearer `.env` overrides the same key from a parent's, a non-empty environment variable overrides every file, and a malformed line in any of them stops the bot.
+Config comes only from environment variables and `.env` files: `make setup` copies `.env.example` to `.env`. `internal/config` reads `.env` in the working directory and in every parent directory up to `/`, then validates the result (Fail fast in [CODING_STANDARDS.md](CODING_STANDARDS.md)). A nearer `.env` overrides the same key from a parent's, a non-empty environment variable overrides every file, and a malformed line in any of them stops the bot.
 
 Lint a package directory, never a single `.go` file: `golangci-lint run file.go` treats the file as its own package and reports false `undefined (typecheck)` errors.
 

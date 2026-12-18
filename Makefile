@@ -1,31 +1,62 @@
+# Plain `make` runs `setup`, which prepares a fresh clone.
 # `make check` is the one gate: the agent, a git hook and CI all run it.
 # The tools run at @latest: a new release can add a lint finding to unchanged code. Fix it like any other.
 GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
-GOVULNCHECK   ?= go run golang.org/x/vuln/cmd/govulncheck@latest
-DEADCODE      ?= go run golang.org/x/tools/cmd/deadcode@latest
 
-.PHONY: check tidy build lint test vuln deadcode fmt
+.DEFAULT_GOAL := setup
+.PHONY: setup run nuke check tidy build lint test vuln deadcode actionlint fmt
 
-check: tidy build lint test vuln deadcode ## Run every gate; a task is done only when this passes.
+# Prepare a fresh clone: Go modules, .env, the Mini App's npm packages. Safe to repeat.
+setup:
+	@command -v go >/dev/null || { echo "Go is not installed: see https://go.dev/dl"; exit 1; }
+	@command -v node >/dev/null || { echo "Node is not installed: run nvm install in web/"; exit 1; }
+	@echo "Go:   requires $$(awk '/^go /{print $$2}' go.mod) (go.mod), found $$(go env GOVERSION | sed 's/^go//')"
+	@echo "Node: requires $$(cat web/.nvmrc) (web/.nvmrc), found $$(node --version | sed 's/^v//')"
+	go mod download
+	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from .env.example: fill in your values"; fi
+	$(MAKE) web-setup
 
-tidy: ## Fail when go.mod or go.sum is out of step with the code.
+# Build the Mini App, then run the bot with the settings in .env.
+run: web-build
+	go run .
+
+# Delete what setup installed and every build. Keeps .env and Go's module cache, but clears Go's build
+# cache, which every Go project on the machine shares: each one compiles from scratch next.
+nuke: web-nuke
+	rm -rf read_wine_bot bot dist
+	go clean -cache
+
+# web-<target> runs <target> in web/Makefile: web-check, web-build, web-setup, web-nuke.
+web-%:
+	$(MAKE) -C web $*
+
+# Every gate; a task is done only when this passes.
+check: web-check tidy build lint test vuln deadcode actionlint
+
+tidy:
 	go mod tidy -diff
 	go mod verify
 
-build:
+# The Mini App first: the bot embeds it.
+build: web-build
 	go build ./...
 
-lint: ## Formatting, bug checks, the import rule and the dependency allowlist.
+lint:
 	$(GOLANGCI_LINT) run ./...
 
-test: ## The race detector finds data races; shuffle finds tests that depend on order.
+# The race detector finds data races; shuffle finds tests that depend on order.
+test:
 	go test -race -shuffle=on ./...
 
-vuln: ## Known vulnerabilities in the code paths the program can reach.
-	$(GOVULNCHECK) ./...
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-deadcode: ## Functions nothing calls: delete them rather than keep them "for later".
-	@out="$$($(DEADCODE) -test ./...)"; if [ -n "$$out" ]; then echo "unreachable functions:"; echo "$$out"; exit 1; fi
+# Functions nothing calls: delete them rather than keep them "for later".
+deadcode:
+	@out="$$(go run golang.org/x/tools/cmd/deadcode@latest -test ./...)"; if [ -n "$$out" ]; then echo "unreachable functions:"; echo "$$out"; exit 1; fi
 
-fmt: ## Rewrite files with gofumpt and goimports.
+actionlint:
+	go run github.com/rhysd/actionlint/cmd/actionlint@latest
+
+fmt:
 	$(GOLANGCI_LINT) fmt ./...

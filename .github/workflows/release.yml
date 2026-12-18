@@ -26,14 +26,8 @@ jobs:
         id: tag
         run: |
           version=$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)
-          if [ -z "$version" ]; then
-            echo "no const version in main.go" >&2
-            exit 1
-          fi
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "v$version is already released"
-            exit 0
-          fi
+          [ -n "$version" ] || { echo "no const version in main.go" >&2; exit 1; }
+          git rev-parse -q --verify "refs/tags/v$version" >/dev/null && { echo "v$version is already released"; exit 0; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "new=true" >> "$GITHUB_OUTPUT"
 
@@ -53,7 +47,7 @@ jobs:
       - if: steps.tag.outputs.new == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          node-version-file: web/.nvmrc
 
       - if: steps.tag.outputs.new == 'true'
         uses: goreleaser/goreleaser-action@v7

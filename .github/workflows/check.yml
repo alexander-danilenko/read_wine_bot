@@ -17,13 +17,12 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # Caches npm's downloads, keyed by the lockfile's hash.
       - uses: actions/setup-node@v7
         with:
-          node-version: 26
-      # The bot embeds the Mini App, so the web build runs before every Go step.
-      - run: npm --prefix web ci --ignore-scripts
-      - run: npm --prefix web run build
-      # The same gate as a local run: tidy, build, lint, race tests, vulnerability scan, dead code.
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - run: make check
 
   markdown:
@@ -33,12 +32,3 @@ jobs:
       - uses: DavidAnson/markdownlint-cli2-action@v25
         with:
           globs: "**/*.md"
-
-  workflows:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - run: go run github.com/rhysd/actionlint/cmd/actionlint@latest
