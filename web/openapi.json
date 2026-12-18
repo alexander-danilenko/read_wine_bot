@@ -221,6 +221,10 @@
             "description": "Last name, or empty",
             "type": "string"
           },
+          "photo": {
+            "description": "URL of the profile photo, or empty when the winner has none or hides it",
+            "type": "string"
+          },
           "place": {
             "description": "Place from 1",
             "format": "int64",
@@ -241,7 +245,8 @@
           "first_name",
           "last_name",
           "username",
-          "place"
+          "place",
+          "photo"
         ],
         "type": "object"
       },

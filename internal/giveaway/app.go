@@ -413,13 +413,50 @@ func (a *App) MyChannels(
 // Get returns giveaway id of the primary channel in any state but a draft, to an admin of the
 // primary channel. A draft or a giveaway of another channel answers not_found, as a missing ID
 // does, so the answer does not reveal which IDs exist.
-func (a *App) Get(ctx context.Context, tg MemberReader, userID int64, id uint) (View, error) {
+func (a *App) Get(ctx context.Context, tg DetailsTelegram, userID int64, id uint) (View, error) {
 	role, err := a.adminRole(ctx, tg, userID)
 	if err != nil {
 		return View{}, err
 	}
 
-	return a.get(ctx, userID, role, id)
+	v, err := a.get(ctx, userID, role, id)
+	if err != nil {
+		return v, err
+	}
+
+	finalPhotos(ctx, tg, a.log, v.FinalWinners)
+
+	return v, nil
+}
+
+// DetailsTelegram is what a giveaway's details need from Telegram. BotAPI implements it.
+type DetailsTelegram interface {
+	MemberReader
+	PhotoReader
+}
+
+// finalPhotos sets the profile photo of each final winner, a few reads at a time. A photo that
+// cannot be read stays "", which shows the name's first letter; it is logged.
+func finalPhotos(ctx context.Context, tg PhotoReader, log *slog.Logger, winners []WinnerView) {
+	var wg sync.WaitGroup
+
+	sem := make(chan struct{}, checksAtOnce)
+
+	for i := range winners {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			photo, err := tg.UserPhoto(ctx, winners[i].UserID)
+			if err != nil {
+				log.WarnContext(ctx, "read winner photo", "user_id", winners[i].UserID, "error", err)
+			}
+
+			winners[i].PhotoID = photo
+		})
+	}
+
+	wg.Wait()
 }
 
 // Create puts a new giveaway on the post f links to, after the post, admin and rights checks. The

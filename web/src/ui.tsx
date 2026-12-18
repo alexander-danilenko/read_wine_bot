@@ -412,17 +412,17 @@ export function ActionRow({
   );
 }
 
-// WinnerName is what a winner list row needs to name a winner.
+// WinnerName is what a winner card needs to show a winner.
 export interface WinnerName {
   user_id: number;
   first_name: string;
   last_name: string;
   username: string;
-  place: number;
+  photo: string;
 }
 
 // winnerName is the winner's full name, else their @username, else their Telegram ID.
-export function winnerName(w: WinnerName): string {
+export function winnerName(w: Omit<WinnerName, "photo">): string {
   const full = [w.first_name, w.last_name].filter((part) => part !== "").join(" ");
   if (full !== "") {
     return full;
@@ -430,44 +430,32 @@ export function winnerName(w: WinnerName): string {
   return w.username !== "" ? `@${w.username}` : String(w.user_id);
 }
 
-// WinnerRow is one winner of a finished giveaway: the place badge, the name and the @username.
-// A winner with a username opens their Telegram profile: the @username shows in the link color,
-// as Telegram shows mentions, and the screen reader hears "Open". One without a username is plain text: "Send me the winners" reaches them.
-export function WinnerRow({ w }: { w: WinnerName }): ReactElement {
+// WinnerCard is one winner as a card: the profile photo first, as the quickest cue to judge them,
+// then the name, wrapped rather than cut. With a username the name opens their Telegram profile:
+// the @username below it shows in the link color, as Telegram shows mentions, and the screen
+// reader hears "Open"; the tap area is at least 44 px tall.
+export function WinnerCard({ w }: { w: WinnerName }): ReactElement {
   const t = useT();
   const name = winnerName(w);
-  const body = (
-    <>
-      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent">
-        {w.place}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block break-words">{name}</span>
-        {w.username !== "" && name !== `@${w.username}` && (
-          <span className="block text-sm break-all text-accent">@{w.username}</span>
-        )}
-      </span>
-    </>
-  );
-  if (w.username === "") {
-    return (
-      <li className="flex min-h-12 items-center gap-3 px-4 py-2">
-        <span className="sr-only">{t("review.place", { n: w.place })}</span>
-        {body}
-      </li>
-    );
-  }
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => { openLink(`https://t.me/${w.username}`); }}
-        aria-label={`${t("review.place", { n: w.place })}: ${t("details.openWinner", { name })}`}
-        className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-      >
-        {body}
-      </button>
-    </li>
+    <Card className="flex items-center gap-4 p-3">
+      <Avatar channel={{ photo: w.photo, title: name }} size="size-16" />
+      <div className="min-w-0 flex-1">
+        {w.username === "" ? (
+          <p className="text-lg font-semibold break-words">{name}</p>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { openLink(`https://t.me/${w.username}`); }}
+            aria-label={t("details.openWinner", { name })}
+            className="block min-h-11 w-full text-left focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span className="block text-lg font-semibold break-words">{name}</span>
+            {name !== `@${w.username}` && <span className="block text-sm break-all text-accent">@{w.username}</span>}
+          </button>
+        )}
+      </div>
+    </Card>
   );
 }
 

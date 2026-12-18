@@ -29,7 +29,7 @@ type GiveawayReader interface {
 		userID int64,
 		offset, limit int,
 	) (giveaway.Page, error)
-	Get(ctx context.Context, tg giveaway.MemberReader, userID int64, id uint) (giveaway.View, error)
+	Get(ctx context.Context, tg giveaway.DetailsTelegram, userID int64, id uint) (giveaway.View, error)
 }
 
 // GiveawayWriter creates and edits giveaways. *giveaway.App implements it.
@@ -170,11 +170,12 @@ type giveawayDetailsOutput struct {
 
 // finalWinnerBody is one winner of a finished giveaway.
 type finalWinnerBody struct {
-	UserID    int64  `doc:"Telegram user ID"             json:"user_id"`
-	FirstName string `doc:"First name"                   json:"first_name"`
-	LastName  string `doc:"Last name, or empty"          json:"last_name"`
-	Username  string `doc:"Username without @, or empty" json:"username"`
-	Place     int    `doc:"Place from 1"                 json:"place"`
+	UserID    int64  `doc:"Telegram user ID"                                                        json:"user_id"`
+	FirstName string `doc:"First name"                                                              json:"first_name"`
+	LastName  string `doc:"Last name, or empty"                                                     json:"last_name"`
+	Username  string `doc:"Username without @, or empty"                                            json:"username"`
+	Place     int    `doc:"Place from 1"                                                            json:"place"`
+	Photo     string `doc:"URL of the profile photo, or empty when the winner has none or hides it" json:"photo"`
 }
 
 type idInput struct {
@@ -374,7 +375,7 @@ func (o *Operations) getGiveaway(ctx context.Context, in *idInput) (*giveawayDet
 	for _, w := range v.FinalWinners {
 		out.Body.Winners = append(out.Body.Winners, finalWinnerBody{
 			UserID: w.UserID, FirstName: w.FirstName, LastName: w.LastName,
-			Username: w.Username, Place: w.Place,
+			Username: w.Username, Place: w.Place, Photo: o.photoURL(w.PhotoID),
 		})
 	}
 

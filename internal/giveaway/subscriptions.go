@@ -20,6 +20,11 @@ type SubscriptionTelegram interface {
 	ChannelReader
 	// IsSubscribed reports whether the user is subscribed to channel chatID.
 	IsSubscribed(ctx context.Context, chatID, userID int64) (bool, error)
+	PhotoReader
+}
+
+// PhotoReader reads a user's profile photo. BotAPI implements it.
+type PhotoReader interface {
 	// UserPhoto returns the file ID of the small current profile photo of userID, "" when they
 	// have none or hide it from the bot.
 	UserPhoto(ctx context.Context, userID int64) (string, error)

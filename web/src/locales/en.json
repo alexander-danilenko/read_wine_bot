@@ -69,7 +69,6 @@
   "review.title": "Results review",
   "review.winners": "Winners",
   "review.noWinners": "Nobody could be drawn.",
-  "review.place": "Place {n}",
   "review.reroll": "Reroll",
   "review.rerollLabel": "Reroll {name}",
   "review.subscribed": "Subscribed",

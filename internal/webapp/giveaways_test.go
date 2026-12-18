@@ -84,7 +84,7 @@ func (f *fakeGiveaways) Archived(
 
 func (f *fakeGiveaways) Get(
 	_ context.Context,
-	_ giveaway.MemberReader,
+	_ giveaway.DetailsTelegram,
 	userID int64,
 	_ uint,
 ) (giveaway.View, error) {
@@ -554,7 +554,7 @@ func TestGetGiveawayWinners(t *testing.T) {
 		{
 			"finished",
 			[]giveaway.WinnerView{{UserID: 5, FirstName: "Ann", Username: "ann", Place: 1}},
-			`[{"user_id":5,"first_name":"Ann","last_name":"","username":"ann","place":1}]`,
+			`[{"user_id":5,"first_name":"Ann","last_name":"","username":"ann","place":1,"photo":""}]`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

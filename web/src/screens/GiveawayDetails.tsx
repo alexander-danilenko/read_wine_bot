@@ -4,7 +4,7 @@ import { api, Failure, must, type Giveaway, type Me } from "../api/client";
 import { useT, type TextKey } from "../i18n";
 import { openLink } from "../telegram";
 import { formatEnd } from "../time";
-import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, useLoad, useNotify, WinnerRow } from "../ui";
+import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, useLoad, useNotify, WinnerCard } from "../ui";
 import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
@@ -114,13 +114,13 @@ export default function GiveawayDetails(props: {
       {winners.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionTitle icon={<Trophy />}>{t("review.winners")}</SectionTitle>
-          <Card className="overflow-hidden">
-            <ul aria-label={t("review.winners")} className="divide-y divide-hint/20">
-              {winners.map((w) => (
-                <WinnerRow key={w.user_id} w={w} />
-              ))}
-            </ul>
-          </Card>
+          <ul aria-label={t("review.winners")} className="flex flex-col gap-3">
+            {winners.map((w) => (
+              <li key={w.user_id}>
+                <WinnerCard w={w} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {giveaway.status === "review" && (

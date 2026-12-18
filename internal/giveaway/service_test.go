@@ -88,6 +88,10 @@ func (f *fakeTelegram) ResolveChannel(context.Context, string) (int64, error) {
 	return channelID, nil
 }
 
+func (f *fakeTelegram) UserPhoto(context.Context, int64) (string, error) {
+	return "", nil
+}
+
 func (f *fakeTelegram) Channel(_ context.Context, chatID int64) (giveaway.ChannelInfo, error) {
 	if f.channelErr != nil {
 		return giveaway.ChannelInfo{}, f.channelErr

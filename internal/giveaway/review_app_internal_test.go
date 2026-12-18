@@ -285,6 +285,7 @@ func TestAppGetListsFinalWinnersOfFinishedGiveaway(t *testing.T) {
 	withUsername.Username = "ann"
 	store.drawn([]user.User{withUsername, bob()}, cid())
 	app, tg := newReviewApp(t, store), newReviewTelegram()
+	tg.photos = map[int64]string{1: "ann-photo"}
 
 	v, err := app.Get(t.Context(), tg, otherAdmin, reviewID)
 	if err != nil {
@@ -307,8 +308,12 @@ func TestAppGetListsFinalWinnersOfFinishedGiveaway(t *testing.T) {
 	got := v.FinalWinners
 	if v.Status != StatusFinished || len(got) != 2 ||
 		got[0].UserID != 1 || got[0].Username != "ann" || got[0].Place != 1 ||
-		got[1].UserID != 2 || got[1].Username != "" || got[1].Place != 2 {
-		t.Errorf("finished: status %s, winners %+v; want Ann (@ann) then Bob", v.Status, got)
+		got[0].PhotoID != "ann-photo" ||
+		got[1].UserID != 2 || got[1].Username != "" || got[1].Place != 2 || got[1].PhotoID != "" {
+		t.Errorf(
+			"finished: status %s, winners %+v; want Ann (@ann, photo) then Bob (no photo)",
+			v.Status, got,
+		)
 	}
 }
 
