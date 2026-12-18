@@ -300,7 +300,6 @@ func TestRerollFromChatAsksThenRerolls(t *testing.T) {
 	}
 }
 
-// Covers AE1.
 func TestDoubleTapOnRerollRerollsNothing(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann()}, bob())
 
@@ -337,7 +336,6 @@ func TestConfirmTooSoonRerollsNothing(t *testing.T) {
 	}
 }
 
-// Covers AE2.
 func TestUsedConfirmationRerollsNothing(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann()}, bob(), cid())
 
@@ -372,7 +370,6 @@ func TestCancelShowsTheListAgain(t *testing.T) {
 	}
 }
 
-// Covers AE3.
 func TestTapAfterRerollInTheAppRefreshes(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann()}, bob())
 
@@ -397,7 +394,6 @@ func TestTapAfterRerollInTheAppRefreshes(t *testing.T) {
 	}
 }
 
-// Covers AE4.
 func TestTapAfterPublishShowsFinalList(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann()}, bob())
 
@@ -415,7 +411,6 @@ func TestTapAfterPublishShowsFinalList(t *testing.T) {
 	}
 }
 
-// Covers AE5.
 func TestReadOnlyAdminCannotRerollFromChat(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann()}, bob())
 	s.tg.admins[creatorID] = RoleReadOnly
@@ -433,7 +428,6 @@ func TestReadOnlyAdminCannotRerollFromChat(t *testing.T) {
 	}
 }
 
-// Covers AE6.
 func TestRerollWithNobodyLeftDropsTheWinner(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{ann(), bob()})
 

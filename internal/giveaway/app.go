@@ -619,13 +619,7 @@ func (a *App) get(ctx context.Context, userID int64, role Role, id uint) (View, 
 
 	v.FinalWinners = make([]WinnerView, 0, len(res.Winners))
 	for _, w := range res.Winners {
-		v.FinalWinners = append(v.FinalWinners, WinnerView{
-			UserID:    w.TelegramID,
-			FirstName: w.FirstName,
-			LastName:  w.LastName,
-			Username:  w.Username,
-			Place:     w.Place,
-		})
+		v.FinalWinners = append(v.FinalWinners, winnerView(w))
 	}
 
 	return v, nil

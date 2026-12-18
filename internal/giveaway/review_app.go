@@ -31,6 +31,17 @@ type WinnerView struct {
 	Subscriptions []Subscription
 }
 
+// winnerView is w as the Mini App shows it, without subscriptions.
+func winnerView(w Winner) WinnerView {
+	return WinnerView{
+		UserID:    w.TelegramID,
+		FirstName: w.FirstName,
+		LastName:  w.LastName,
+		Username:  w.Username,
+		Place:     w.Place,
+	}
+}
+
 // ReviewView is the results review of a drawn giveaway.
 type ReviewView struct {
 	Giveaway View
@@ -147,14 +158,9 @@ func (a *App) reviewView(
 	winners := make([]WinnerView, 0, len(r.Results.Winners))
 
 	for _, w := range r.Results.Winners {
-		winners = append(winners, WinnerView{
-			UserID:        w.TelegramID,
-			FirstName:     w.FirstName,
-			LastName:      w.LastName,
-			Username:      w.Username,
-			Place:         w.Place,
-			Subscriptions: subs.Of[w.TelegramID],
-		})
+		v := winnerView(w)
+		v.Subscriptions = subs.Of[w.TelegramID]
+		winners = append(winners, v)
 	}
 
 	return ReviewView{
