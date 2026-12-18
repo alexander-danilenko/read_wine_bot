@@ -1,5 +1,5 @@
-# GoReleaser builds the GitHub Release; .github/workflows/release.yml runs it when a push to master
-# bumps const version in main.go. The version lives in that const, not in ldflags.
+# GoReleaser builds the GitHub Release; .github/workflows/release.yml runs it when a v* tag is pushed.
+# The tag is the version: ldflags stamp it into main.version.
 version: 2
 
 # The bot embeds the Mini App: build it before the Go builds.
@@ -14,7 +14,7 @@ builds:
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     flags: [-trimpath]
-    ldflags: [-s -w]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
 
 archives:
   - formats: [zip]

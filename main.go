@@ -30,10 +30,10 @@ import (
 	"github.com/alexander-danilenko/read_wine_bot/internal/webapp"
 )
 
-// version is the bot's semantic version (semver.org), bumped by every commit that changes the
-// bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
-// can be checked.
-const version = "3.12.0"
+// version is the bot's semantic version (semver.org), taken from the release's v* tag and set at
+// build time with -ldflags "-X main.version=…" (see "Version" in CLAUDE.md); a local build says
+// dev. The startup log and the /start reply show it, so a deploy can be checked.
+var version = "dev"
 
 func main() {
 	if err := run(); err != nil {

@@ -1,56 +1,38 @@
-# Publishes a release when check passes on a master commit whose const version in main.go has no tag
-# yet: the git tag and the GitHub Release. main.go is the one source of the version: nobody tags
-# by hand.
+# Publishes a GitHub Release when a v* tag is pushed: the checks run on the tagged commit first, then
+# GoReleaser builds the binaries, stamps the tag's version into them and writes the changelog since
+# the previous tag. The tag is the one source of the version.
 name: release
 
 on:
-  workflow_run:
-    workflows: [check]
-    types: [completed]
-    branches: [master]
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: write
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+    permissions:
+      contents: read
+
   release:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0 # GoReleaser builds the changelog from the previous tag
 
-      - name: Read the version and check it is not released yet
-        id: tag
-        run: |
-          version=$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)
-          [ -n "$version" ] || { echo "no const version in main.go" >&2; exit 1; }
-          git rev-parse -q --verify "refs/tags/v$version" >/dev/null && { echo "v$version is already released"; exit 0; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "new=true" >> "$GITHUB_OUTPUT"
-
-      - if: steps.tag.outputs.new == 'true'
-        name: Tag the version
-        env:
-          VERSION: ${{ steps.tag.outputs.version }}
-        run: |
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
-
-      - if: steps.tag.outputs.new == 'true'
-        uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
-      - if: steps.tag.outputs.new == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: web/.nvmrc
 
-      - if: steps.tag.outputs.new == 'true'
-        uses: goreleaser/goreleaser-action@v7
+      - uses: goreleaser/goreleaser-action@v7
         with:
           version: "~> v2" # the latest GoReleaser v2, the major .goreleaser.yaml is written for
           args: release --clean

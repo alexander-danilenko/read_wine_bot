@@ -119,12 +119,13 @@ Every commit follows [Conventional Commits 1.0](https://www.conventionalcommits.
 
 ## Version
 
-`const version` in `main.go` holds the bot's [semver](https://semver.org) version. The startup log (`bot started version=…`) and the `/start` reply show it, so the owner can check which build is deployed.
+The release's git tag is the bot's [semver](https://semver.org) version. The build stamps it into `version` in `main.go` with `-ldflags "-X main.version=…"`; a local build says `dev`. The startup log (`bot started version=…`) and the `/start` reply show it, so the owner can check which build is deployed.
 
-- Every commit that changes what ships bumps it, in that same commit: non-test `.go` files, `go.mod`, `go.sum`, the files `internal/i18n` embeds, anything under `web/` (the Mini App the binary embeds), or the `Dockerfile`. Any other commit leaves it alone, since each bump publishes a release.
-- `feat` -> minor (`1.1.1` -> `1.2.0`), patch reset to 0. Every other type -> patch (`1.1.0` -> `1.1.1`). A breaking change (`!`) -> major (`1.4.2` -> `2.0.0`).
-- The `version-bump-gate.sh` hook (PreToolUse on Bash) blocks a `git commit` that breaks this rule. Bump, stage `main.go` and commit again; do not work around the hook.
-- A bump reaching `master` is a release: once `check` passes, `.github/workflows/release.yml` tags `v<version>`, and GoReleaser (`.goreleaser.yaml`) publishes a GitHub Release with binaries and a changelog from the Conventional Commit types. Never tag by hand. Try the config locally with `goreleaser release --snapshot --clean --skip=publish`.
+- Commits never touch the version. The owner releases by pushing a tag on `master`: `git tag v1.2.0 && git push origin v1.2.0`.
+- Pick the number from the Conventional Commits since the last tag: any breaking change (`!`) -> major (`1.4.2` -> `2.0.0`), else any `feat` -> minor (`1.1.1` -> `1.2.0`), else patch (`1.1.0` -> `1.1.1`).
+- Tags are immutable: a released tag is never moved or deleted. A bad release is fixed by the next tag.
+- A `v*` tag push runs `.github/workflows/release.yml`: the `check` workflow on the tagged commit, then GoReleaser (`.goreleaser.yaml`) publishes a GitHub Release with the binaries and a changelog grouped by Conventional Commit type. Try the config locally with `goreleaser release --snapshot --clean --skip=publish`.
+- A Docker build takes the version as `--build-arg VERSION=1.2.0`.
 
 ## Agent skills
 

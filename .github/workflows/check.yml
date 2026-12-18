@@ -4,7 +4,9 @@ name: check
 
 on:
   push:
+    branches: ["**"] # a tag push runs these through release.yml instead
   pull_request:
+  workflow_call: # release.yml runs them on the tagged commit
 
 permissions:
   contents: read

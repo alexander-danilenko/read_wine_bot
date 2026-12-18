@@ -304,7 +304,7 @@ Quality mechanisms: `#reliable` through the stop grace period and the restart po
 
 ### Release
 
-A version bump in `main.go` reaching `master` tags `v<version>` after the checks pass, and GoReleaser publishes the binaries to a GitHub Release; see "Version" in [CLAUDE.md](CLAUDE.md).
+Pushing a `v<semver>` tag runs the checks on the tagged commit, then GoReleaser stamps the tag's version into the binaries and publishes them to a GitHub Release with a changelog since the previous tag; see "Version" in [CLAUDE.md](CLAUDE.md).
 
 ## 8. Crosscutting concepts
 

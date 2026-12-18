@@ -12,12 +12,14 @@ RUN npm run build
 # Runs on the builder's platform and cross-compiles, so a multi-arch build needs no emulation.
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH
+# The release tag without its v, as in docker build --build-arg VERSION=3.12.0; main.version says dev without it.
+ARG VERSION=dev
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/internal/webapp/dist ./internal/webapp/dist
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /bot .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /bot .
 
 # Run: distroless static ships CA certs (Telegram HTTPS) and a nonroot user.
 FROM gcr.io/distroless/static-debian12:nonroot
