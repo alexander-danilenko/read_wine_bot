@@ -295,9 +295,9 @@ export function statusTone(status: Giveaway["status"]): keyof typeof tones {
   }
 }
 
-// Avatar is the channel photo in a circle, or the title's first letter when there is no photo.
-// It is decorative: the title next to it names the channel.
-export function Avatar({ channel, size = "size-10" }: { channel?: Channel | undefined; size?: string }): ReactElement {
+// Avatar is a channel's or a person's photo in a circle, or the first letter of their title when
+// there is no photo. It is decorative: the name next to it says who it is.
+export function Avatar({ channel, size = "size-10" }: { channel?: Pick<Channel, "photo" | "title"> | undefined; size?: string }): ReactElement {
   const [broken, setBroken] = useState(false);
   if (channel !== undefined && channel.photo !== "" && !broken) {
     return (

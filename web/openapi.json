@@ -581,6 +581,10 @@
             "description": "Last name, or empty",
             "type": "string"
           },
+          "photo": {
+            "description": "URL of the small profile photo, empty for none",
+            "type": "string"
+          },
           "place": {
             "description": "Place from 1",
             "format": "int64",
@@ -614,6 +618,7 @@
           "last_name",
           "username",
           "place",
+          "photo",
           "subscriptions"
         ],
         "type": "object"

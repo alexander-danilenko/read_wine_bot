@@ -27,6 +27,7 @@ type WinnerView struct {
 	LastName  string
 	Username  string // without the @, "" for none
 	Place     int
+	PhotoID   string // Telegram file ID of the small profile photo, "" for none; review only
 	// Subscriptions has one entry per channel of the ReviewView, in the same order.
 	Subscriptions []Subscription
 }
@@ -163,6 +164,7 @@ func (a *App) reviewView(
 	for _, w := range r.Results.Winners {
 		v := winnerView(w)
 		v.Subscriptions = subs.Of[w.TelegramID]
+		v.PhotoID = subs.Photos[w.TelegramID]
 		winners = append(winners, v)
 	}
 

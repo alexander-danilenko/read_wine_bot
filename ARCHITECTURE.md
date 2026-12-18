@@ -59,7 +59,7 @@ All of them reach the bot through Telegram.
 | ID | Interface | Direction | Protocol and data |
 | --- | --- | --- | --- |
 | IF-01 | Telegram Bot API | bot → Telegram | HTTPS. Long polling (`getUpdates`) for updates ([ADR 0012](docs/adr/0012-long-polling-for-updates.md)); calls to edit buttons, post results, read members and send messages |
-| IF-02 | Mini App endpoint | Telegram client → bot | HTTPS on `APP_URL`: the embedded Mini App, channel photos, and `/api/` (JSON, OpenAPI in `web/openapi.json`) authenticated by `Authorization: tma <initData>` ([ADR 0009](docs/adr/0009-mini-app-api-trusts-only-initdata.md)) |
+| IF-02 | Mini App endpoint | Telegram client → bot | HTTPS on `APP_URL`: the embedded Mini App, channel and winner photos, and `/api/` (JSON, OpenAPI in `web/openapi.json`) authenticated by `Authorization: tma <initData>` ([ADR 0009](docs/adr/0009-mini-app-api-trusts-only-initdata.md)) |
 | IF-03 | PostgreSQL | bot → database | PostgreSQL protocol on `DATABASE_URL`; the only state the bot keeps ([ADR 0013](docs/adr/0013-postgresql-with-gorm-automigrate.md)) |
 
 The Mini App (`web/`) runs in the Telegram client but is part of this system (section 5).
@@ -117,7 +117,7 @@ Read it top to bottom: entry points take a Telegram update or an HTTP request an
 | --- | --- | --- | --- |
 | main | Wiring: config, database, bot handlers, Mini App server, cron, startup checks, shutdown | IF-01 | `*.go` in the repo root |
 | giveaway | The giveaway domain: setup, join, winner draw, results review, roles, its store | IF-01, IF-03 | `internal/giveaway/` |
-| webapp | Mini App HTTP server: embedded static files, `/api/` operations, `initData` auth, channel photos | IF-02 | `internal/webapp/` |
+| webapp | Mini App HTTP server: embedded static files, `/api/` operations, `initData` auth, channel and winner photos | IF-02 | `internal/webapp/` |
 | Mini App | The Mini App (Vite, React, Tailwind), built into `internal/webapp/dist` and embedded | IF-02 | `web/` |
 | channel | Channel audience log (membership events, posts) and the channels where the bot is an admin | IF-01, IF-03 | `internal/channel/` |
 | user | User profiles and revisions; middleware that records every sender | IF-03 | `internal/user/` |

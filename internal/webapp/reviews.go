@@ -61,6 +61,7 @@ type winnerBody struct {
 	LastName      string   `doc:"Last name, or empty"                                  json:"last_name"`
 	Username      string   `doc:"Username without @, or empty"                         json:"username"`
 	Place         int      `doc:"Place from 1"                                         json:"place"`
+	Photo         string   `doc:"URL of the small profile photo, empty for none"       json:"photo"`
 	Subscriptions []string `doc:"Subscription to each channel of the review, in order" json:"subscriptions"`
 }
 
@@ -245,6 +246,7 @@ func (o *Operations) review(
 			LastName:      w.LastName,
 			Username:      w.Username,
 			Place:         w.Place,
+			Photo:         o.photoURL(w.PhotoID),
 			Subscriptions: subs,
 		})
 	}

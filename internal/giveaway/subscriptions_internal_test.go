@@ -30,6 +30,14 @@ type fakeSubscriptionTelegram struct {
 	usernames  map[int64]string
 	subscribed map[int64][]int64 // channel -> subscribers
 	failing    map[int64]bool
+	photos     map[int64]string // user -> profile photo file ID
+}
+
+func (f *fakeSubscriptionTelegram) UserPhoto(_ context.Context, userID int64) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.photos[userID], nil
 }
 
 func (f *fakeSubscriptionTelegram) Channel(_ context.Context, chatID int64) (ChannelInfo, error) {
@@ -103,5 +111,17 @@ func TestSubscriptions(t *testing.T) {
 		if g := got.Of[id]; len(g) != len(w) || g[0] != w[0] || g[1] != w[1] {
 			t.Errorf("subscriptions of %d = %v, want %v", id, g, w)
 		}
+	}
+}
+
+// Each winner's profile photo comes back with the subscriptions, "" for one without.
+func TestSubscriptionsReadWinnerPhotos(t *testing.T) {
+	rv := newTestReviewer(t, newFakeReviewStore())
+	tg := &fakeSubscriptionTelegram{photos: map[int64]string{ann().TelegramID: "ann-photo"}}
+
+	got := rv.Subscriptions(t.Context(), tg, Giveaway{ChatID: drawChannel}, winnersOf(ann(), bob()))
+
+	if got.Photos[ann().TelegramID] != "ann-photo" || got.Photos[bob().TelegramID] != "" {
+		t.Errorf("photos = %v, want Ann's photo and none for Bob", got.Photos)
 	}
 }

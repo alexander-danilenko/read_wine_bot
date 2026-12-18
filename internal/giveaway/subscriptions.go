@@ -20,6 +20,9 @@ type SubscriptionTelegram interface {
 	ChannelReader
 	// IsSubscribed reports whether the user is subscribed to channel chatID.
 	IsSubscribed(ctx context.Context, chatID, userID int64) (bool, error)
+	// UserPhoto returns the file ID of the small current profile photo of userID, "" when they
+	// have none or hide it from the bot.
+	UserPhoto(ctx context.Context, userID int64) (string, error)
 }
 
 // ChannelReader reads a channel's title and photo file ID. BotAPI implements it.
@@ -52,6 +55,8 @@ type Subscriptions struct {
 	Channels []ChannelInfo
 	// Of holds one Subscription per entry of Channels for each winner's Telegram ID.
 	Of map[int64][]Subscription
+	// Photos holds the profile photo file ID of each winner's Telegram ID, "" for none.
+	Photos map[int64]string
 }
 
 // Subscriptions checks which channels where the bot is an admin each winner is subscribed to.
@@ -75,6 +80,7 @@ func (r *Reviewer) Subscriptions(
 
 	infos := make([]*ChannelInfo, len(ids)) // nil for a channel whose title cannot be read
 	subs := make([][]Subscription, len(winners))
+	photos := make([]string, len(winners))
 
 	var wg sync.WaitGroup
 
@@ -109,6 +115,15 @@ func (r *Reviewer) Subscriptions(
 	}
 
 	for w, winner := range winners {
+		run(func() {
+			photo, err := tg.UserPhoto(ctx, winner.TelegramID)
+			if err != nil {
+				log.WarnContext(ctx, "read winner photo", "user_id", winner.TelegramID, "error", err)
+			}
+
+			photos[w] = photo
+		})
+
 		subs[w] = make([]Subscription, len(ids))
 
 		for c, id := range ids {
@@ -118,7 +133,14 @@ func (r *Reviewer) Subscriptions(
 
 	wg.Wait()
 
-	return readable(infos, winners, subs)
+	res := readable(infos, winners, subs)
+	res.Photos = make(map[int64]string, len(winners))
+
+	for w, winner := range winners {
+		res.Photos[winner.TelegramID] = photos[w]
+	}
+
+	return res
 }
 
 // subscription checks whether user userID is subscribed to channel chatID.

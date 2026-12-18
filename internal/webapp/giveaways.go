@@ -123,9 +123,7 @@ func (o *Operations) toListChannels(cs []giveaway.Channel) []listChannelBody {
 			Username:    c.Username,
 			ExtraRights: c.ExtraRights,
 		}
-		if c.PhotoID != "" {
-			body.Photo = o.photos.URL(c.PhotoID)
-		}
+		body.Photo = o.photoURL(c.PhotoID)
 
 		out = append(out, body)
 	}
@@ -487,4 +485,13 @@ func caller(ctx context.Context) (Caller, error) {
 	}
 
 	return c, nil
+}
+
+// photoURL returns the signed URL of photo fileID, or "" when there is none.
+func (o *Operations) photoURL(fileID string) string {
+	if fileID == "" {
+		return ""
+	}
+
+	return o.photos.URL(fileID)
 }

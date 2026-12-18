@@ -146,6 +146,21 @@ func (t BotAPI) Channel(ctx context.Context, chatID int64) (ChannelInfo, error) 
 	return info, nil
 }
 
+// UserPhoto returns the file ID of the smallest size of userID's current profile photo, "" when
+// they have none or their privacy settings hide it.
+func (t BotAPI) UserPhoto(ctx context.Context, userID int64) (string, error) {
+	p, err := t.b.GetUserProfilePhotos(ctx, &bot.GetUserProfilePhotosParams{UserID: userID, Limit: 1})
+	if err != nil {
+		return "", err //nolint:wrapcheck // Subscriptions logs it with the user ID
+	}
+
+	if len(p.Photos) == 0 || len(p.Photos[0]) == 0 {
+		return "", nil
+	}
+
+	return p.Photos[0][0].FileID, nil
+}
+
 // maxPhotoSize caps a downloaded channel photo; the small one is a 160x160 JPEG of a few KB.
 const (
 	maxPhotoSize    = 64 << 10

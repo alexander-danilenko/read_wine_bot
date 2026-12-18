@@ -3,7 +3,7 @@ import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Review as ReviewData } from "../api/client";
 import { useT } from "../i18n";
 import { openLink } from "../telegram";
-import { ActionRow, Button, Card, Confirm, ErrorText, Loading, Section, Title, useLoad, useNotify, winnerName } from "../ui";
+import { ActionRow, Avatar, Button, Card, Confirm, ErrorText, Loading, Section, Title, useLoad, useNotify, winnerName } from "../ui";
 
 type Winner = ReviewData["winners"][number];
 
@@ -136,10 +136,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
           <ul aria-label={t("review.winners")} className="divide-y divide-hint/20">
             {data.winners.map((w) => (
               <li key={w.user_id} className="flex items-center gap-3 py-2 pr-1 pl-4">
-                <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-medium text-on-accent">
-                  {w.place}
-                </span>
-                <span className="sr-only">{t("review.place", { n: w.place })}</span>
+                <Avatar channel={{ photo: w.photo, title: winnerName(w) }} />
                 <div className="min-w-0 flex-1">
                   <WinnerLink w={w} />
                   <ChannelTags w={w} channels={data.channels} />
