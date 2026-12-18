@@ -1,5 +1,5 @@
 # GoReleaser builds the GitHub Release; .github/workflows/release.yml runs it when a v* tag is pushed.
-# The tag is the version: ldflags stamp it into main.version.
+# The tag is v plus the VERSION file, which the binary embeds; release.yml checks they match.
 version: 2
 
 # The bot embeds the Mini App: build it before the Go builds.
@@ -14,7 +14,7 @@ builds:
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
     flags: [-trimpath]
-    ldflags: ["-s -w -X main.version={{ .Version }}"]
+    ldflags: ["-s -w"]
 
 archives:
   - formats: [zip]

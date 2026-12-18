@@ -24,6 +24,7 @@ Use issue references without being asked:
 | `make nuke` | Delete the npm packages, generated API types, the built Mini App, the bot binary and GoReleaser's `dist/`, and clear Go's build cache (shared by every Go project on the machine, so the next builds compile from scratch); keeps `.env` and Go's module cache. `make setup` starts again from scratch |
 | `make -C web -B setup` | Reinstall the Mini App's npm packages from the lockfile. Every make target that needs them installs them on its own when they are missing or the lockfile changed |
 | `make run` | Build the Mini App into `internal/webapp/dist`, which the binary embeds, then run the bot (`go run .`) |
+| `make release` | Tag the current commit as `v` plus `VERSION` and push the tag, which publishes the release; refuses a version already released |
 | `make check` | Every gate: `web-check` (the web gate), tidy, `build` (the Mini App, then the bot), lint, race-detecting tests, `govulncheck`, dead code, `actionlint`. A task is done only when it passes; CI runs the same command |
 | `make fmt` | Format with gofumpt and goimports |
 | `make -C web check` | The Mini App gate: type-check, strict TypeScript and React lint (`web/eslint.config.js`), Vitest tests, `npm audit`. |
@@ -119,13 +120,13 @@ Every commit follows [Conventional Commits 1.0](https://www.conventionalcommits.
 
 ## Version
 
-The release's git tag is the bot's [semver](https://semver.org) version. The build stamps it into `version` in `main.go` with `-ldflags "-X main.version=…"`; a local build says `dev`. The startup log (`bot started version=…`) and the `/start` reply show it, so the owner can check which build is deployed.
+The `VERSION` file at the repo root holds the bot's [semver](https://semver.org) version; `main.go` embeds it with `//go:embed`, so every build reports it, a build from a zip without git included. The startup log (`bot started version=…`) and the `/start` reply show it, so the owner can check which build is deployed.
 
-- Commits never touch the version. The owner releases by pushing a tag on `master`: `git tag v1.2.0 && git push origin v1.2.0`.
-- Pick the number from the Conventional Commits since the last tag: any breaking change (`!`) -> major (`1.4.2` -> `2.0.0`), else any `feat` -> minor (`1.1.1` -> `1.2.0`), else patch (`1.1.0` -> `1.1.1`).
+- `VERSION` names the next release. The first commit after a release that changes what ships bumps it: non-test `.go` files, `go.mod`, `go.sum`, the files `internal/i18n` embeds, anything under `web/`, or the `Dockerfile`. A later commit raises it only when it needs a bigger bump than the one already made. A breaking change (`!`) -> major (`1.4.2` -> `2.0.0`), else `feat` -> minor (`1.1.1` -> `1.2.0`), else patch (`1.1.0` -> `1.1.1`).
+- The `version-bump-gate.sh` hook (PreToolUse on Bash) blocks a `git commit` that changes what ships while `VERSION` still names a released tag. Bump, stage `VERSION` and commit again; do not work around the hook.
+- The owner releases with `make release` on `master`: it tags the current commit `v` plus `VERSION` and pushes the tag, unless that tag already exists.
 - Tags are immutable: a released tag is never moved or deleted. A bad release is fixed by the next tag.
-- A `v*` tag push runs `.github/workflows/release.yml`: the `check` workflow on the tagged commit, then GoReleaser (`.goreleaser.yaml`) publishes a GitHub Release with the binaries and a changelog grouped by Conventional Commit type. Try the config locally with `goreleaser release --snapshot --clean --skip=publish`.
-- A Docker build takes the version as `--build-arg VERSION=1.2.0`.
+- A `v*` tag push runs `.github/workflows/release.yml`: the `check` workflow on the tagged commit, a check that the tag is `v` plus `VERSION`, then GoReleaser (`.goreleaser.yaml`) publishes a GitHub Release with the binaries and a changelog grouped by Conventional Commit type. Try the config locally with `goreleaser release --snapshot --clean --skip=publish`.
 
 ## Agent skills
 

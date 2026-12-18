@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -30,10 +32,15 @@ import (
 	"github.com/alexander-danilenko/read_wine_bot/internal/webapp"
 )
 
-// version is the bot's semantic version (semver.org), taken from the release's v* tag and set at
-// build time with -ldflags "-X main.version=…" (see "Version" in CLAUDE.md); a local build says
-// dev. The startup log and the /start reply show it, so a deploy can be checked.
-var version = "dev"
+// versionFile is the VERSION file at the repo root, built into the binary, so a build from a zip
+// without git knows its version too. `make release` bumps it; see "Version" in CLAUDE.md.
+//
+//go:embed VERSION
+var versionFile string
+
+// version is the bot's semantic version (semver.org). The startup log and the /start reply show it,
+// so a deploy can be checked.
+var version = strings.TrimSpace(versionFile)
 
 func main() {
 	if err := run(); err != nil {

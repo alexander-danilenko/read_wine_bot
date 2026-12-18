@@ -4,7 +4,7 @@
 GOLANGCI_LINT ?= go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
 .DEFAULT_GOAL := setup
-.PHONY: setup run nuke check tidy build lint test vuln deadcode actionlint fmt
+.PHONY: setup run nuke release check tidy build lint test vuln deadcode actionlint fmt
 
 # Prepare a fresh clone: Go modules, .env, the Mini App's npm packages. Safe to repeat.
 setup:
@@ -25,6 +25,12 @@ run: web-build
 nuke: web-nuke
 	rm -rf read_wine_bot bot dist
 	go clean -cache
+
+# Tag the current commit as v<VERSION> and push the tag, which runs the release workflow.
+release:
+	@v="v$$(tr -d '[:space:]' < VERSION)"; \
+	if git ls-remote --exit-code --tags origin "$$v" >/dev/null; then echo "$$v is already released: bump VERSION first"; exit 1; fi; \
+	git tag "$$v" && git push origin "$$v"
 
 # web-<target> runs <target> in web/Makefile: web-check, web-build, web-setup, web-nuke.
 web-%:
