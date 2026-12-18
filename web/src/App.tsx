@@ -296,7 +296,10 @@ function Signed({ fallbackLang }: { fallbackLang: Lang }): ReactElement {
         break;
       case "review": {
         const from = screen.from;
-        body = <Review key={screen.id} id={screen.id} onClosed={() => { setScreen({ name: "list", at: from }); }} />;
+        const id = screen.id;
+        // A closed review leaves the giveaway finished: its screen shows the final winners, and
+        // back from there returns to the list the review was opened from.
+        body = <Review key={id} id={id} onClosed={() => { setScreen({ name: "details", id, from }); }} />;
         break;
       }
     }
