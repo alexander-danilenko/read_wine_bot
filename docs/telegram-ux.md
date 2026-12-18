@@ -25,7 +25,7 @@ The chat is the bot's only UI. Keep it clean and keep every button working.
 | `can_invite_users` | Add members | Додавати учасників |
 | `can_restrict_members` | Ban users | Блокувати користувачів |
 
-- Main actions live in the Mini App, which the menu button next to the message field opens. The bot sends no reply keyboard.
+- Main actions live in the Mini App, which the menu button next to the message field opens. The bot sends no reply keyboard. One exception ([ADR 0015](adr/0015-reroll-from-the-chat.md)): the post-draw message lists the winners as `tg://user` links, so the creator can check each one can be contacted, with a reroll button per winner. A reroll asks for confirmation in the same message, and the confirmation ignores taps for 2 seconds so a double tap cannot confirm it. A tap on a button whose winners changed since rerolls nothing and redraws the message; after publish or close, the message becomes the final list without buttons and stays as history.
 - The Mini App opens only with an inline `web_app` button or the menu button, the launch types that carry signed `initData` ([ADR 0009](adr/0009-mini-app-api-trusts-only-initdata.md)): the chat's menu button (`command.SetMenuButton`), the button under the `/start` reply, and "Review in the app" under the results review sent after a draw (`APP_URL?review=<id>`). Never open it from a reply-keyboard `web_app` button: Telegram sends that launch no `initData`.
 - Inline `web_app` buttons work only in private chats, so a channel post never carries one; the join button stays a callback button.
 
@@ -40,7 +40,7 @@ The chat keeps `/start`, the commands that open a Mini App screen and the join b
 
 ### Callback data
 
-- Each feature owns one namespace (`giveaway:join`, `language:`). No namespace may be a prefix of another: a prefix handler for `giveaway:` would take every join tap.
+- Each feature owns one namespace (`giveaway:join`, `results:`). No namespace may be a prefix of another: a prefix handler for `giveaway:` would take every join tap.
 - Callback data is client input. Parse it strictly and treat anything unknown, including buttons from an older bot version, as stale.
 
 ### Mini App actions

@@ -64,6 +64,14 @@ const (
 	ReviewNotAdmin        Key = "review.not_admin"
 	ReviewWinnersList     Key = "review.winners_list"
 	ReviewSendFailed      Key = "review.send_failed"
+	ReviewRerollButton    Key = "review.reroll_button"
+	ReviewRerollConfirm   Key = "review.reroll_confirm"
+	ReviewRerollOK        Key = "review.reroll_ok"
+	ReviewRerollCancel    Key = "review.reroll_cancel"
+	ReviewRerollWait      Key = "review.reroll_wait"
+	ReviewRerolled        Key = "review.rerolled"
+	ReviewChanged         Key = "review.changed"
+	ReviewReadOnly        Key = "review.read_only"
 )
 
 // ErrMissingDefault means locales/ has no file for DefaultLang.

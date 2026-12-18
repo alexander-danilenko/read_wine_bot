@@ -33,7 +33,7 @@ import (
 // version is the bot's semantic version (semver.org), bumped by every commit that changes the
 // bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
 // can be checked.
-const version = "3.3.3"
+const version = "3.4.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -91,7 +91,8 @@ func run() error {
 
 	b, err := bot.New(
 		cfg.TelegramBotToken,
-		handlers(users, giveaways, texts, cfg.AppURL, cfg.PrimaryChannel, log)...)
+		handlers(users, giveaways, giveaway.NewResultsChat(reviewer, users, cfg.AppURL), texts,
+			cfg.AppURL, cfg.PrimaryChannel, log)...)
 	if err != nil {
 		return fmt.Errorf("connect to telegram: %w", err)
 	}
@@ -300,6 +301,7 @@ func newDrawer(
 ) *giveaway.Drawer {
 	notifier := giveaway.NewReviewNotifier(
 		users,
+		store,
 		texts,
 		keyboard.NewTracker(users, log),
 		appURL,
@@ -372,6 +374,7 @@ func primaryChannelOf(chatID int64) command.Channel {
 func handlers(
 	users *user.Store,
 	giveaways *giveaway.Service,
+	results *giveaway.ResultsChat,
 	texts *i18n.Catalog,
 	appURL string,
 	primaryChannel int64,
@@ -400,6 +403,11 @@ func handlers(
 			giveaway.JoinCallback,
 			bot.MatchTypeExact,
 			giveaway.JoinHandler(giveaways, texts, users, log),
+		),
+		bot.WithCallbackQueryDataHandler(
+			giveaway.ResultsCallbackPrefix,
+			bot.MatchTypePrefix,
+			results.Handler(kb),
 		),
 		// Any other message gets no answer. Without this, go-telegram logs every unmatched update.
 		bot.WithDefaultHandler(answerStaleButton(log)),

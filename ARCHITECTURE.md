@@ -198,9 +198,16 @@ sequenceDiagram
     else Winners picked
         GA->>PG: Finish: winners, finished_at, results_pending in one transaction (ADR 0002)
         GA->>TG: Remove the join button
-        GA->>TG: Send the results to the creator for review
+        GA->>TG: Send the creator the winners as tg://user links, a reroll button each
     end
     Note over GA,TG: A crash here leaves the results pending in the Mini App (RISK-04)
+    opt Reroll from the chat (ADR 0015)
+        Admin->>TG: Tap a winner's reroll button, then confirm
+        TG-->>GA: callback_query results:… (through main)
+        GA->>PG: Re-read the results; a changed rerolled-out count rerolls nothing
+        GA->>PG: Reroll, as the Mini App does (ADR 0004)
+        GA->>TG: Edit the message to the current winners
+    end
     Admin->>Web: Open the review, reroll if needed
     Web->>GA: Publish (through webapp)
     GA->>PG: ClaimResults, row locked (ADR 0004)
@@ -330,6 +337,7 @@ The full records are in [docs/adr/](docs/adr/). A decision is recorded when it i
 | [0012](docs/adr/0012-long-polling-for-updates.md) | Updates by long polling, not webhook | No inbound route, works the same locally; Telegram queues updates while the bot is down | Only one instance per token | RISK-01 | Accepted 2026-10-08 |
 | [0013](docs/adr/0013-postgresql-with-gorm-automigrate.md) | PostgreSQL only, migrated by GORM `AutoMigrate` | Locks and CHECKs for guarded writes; no separate migration step | No drops or renames; store SQL has no automated tests | RISK-06, DEBT-01 | Accepted 2026-10-08 |
 | [0014](docs/adr/0014-fail-fast-at-startup.md) | A misconfigured bot does not start | A problem found at deploy is seen; one found at the first draw loses a giveaway | An outage at startup also stops the bot | RISK-03 | Accepted 2026-10-08 |
+| [0015](docs/adr/0015-reroll-from-the-chat.md) | Winners can be rerolled from the post-draw message in the chat | Only a `tg://user` link in a chat message shows whether a winner can be contacted; the reroll belongs next to it | The message catches up with app changes only on the next tap | none | Accepted 2026-12-18 |
 
 ADRs 0011 to 0014 were recorded on 2026-12-18 for decisions made at the start of the project; their reasons are reconstructed from the code and await the owner's confirmation.
 

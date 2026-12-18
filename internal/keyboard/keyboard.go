@@ -75,6 +75,41 @@ func (t *Tracker) Clear(ctx context.Context, b *bot.Bot, userID int64) {
 	}
 }
 
+// SettleHTML edits message messageID into an HTML text without buttons and stops tracking it,
+// so it stays in the chat as history instead of being deleted with the next message with
+// buttons.
+func (t *Tracker) SettleHTML(
+	ctx context.Context,
+	b *bot.Bot,
+	userID int64,
+	messageID int,
+	text string,
+) {
+	_, err := b.EditMessageText(ctx, &bot.EditMessageTextParams{
+		ChatID:             userID,
+		MessageID:          messageID,
+		Text:               text,
+		ParseMode:          models.ParseModeHTML,
+		LinkPreviewOptions: previewOff(models.ParseModeHTML),
+		// An empty keyboard, not a missing one, is what removes the buttons.
+		ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: [][]models.InlineKeyboardButton{}},
+	})
+	if err != nil && !isNotModified(err) {
+		t.log.WarnContext(ctx, "settle message with buttons", "user_id", userID, "error", err)
+	}
+
+	tracked, err := t.store.KeyboardMessage(ctx, userID)
+	if err != nil {
+		t.log.ErrorContext(ctx, "read keyboard message", "user_id", userID, "error", err)
+
+		return
+	}
+
+	if tracked == int64(messageID) {
+		t.save(ctx, userID, 0)
+	}
+}
+
 // send sends text in parse mode mode; "" is plain text. See SendHTML.
 func (t *Tracker) send(
 	ctx context.Context,
