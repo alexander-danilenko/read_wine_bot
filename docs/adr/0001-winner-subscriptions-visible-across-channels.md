@@ -1,6 +1,6 @@
 # 0001. Winner subscriptions are visible across channels
 
-Status: accepted, 2026-10-27. Issue: #21.
+Status: accepted, 2026-10-27; amended by 0010 (2026-11-16). Issue: #21.
 
 ## Context
 

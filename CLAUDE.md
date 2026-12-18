@@ -51,6 +51,7 @@ docs/telegram-ux.md        # rules for everything the user sees in Telegram
 docs/hand-check-store-sql.md  # how to check a Store query against the local database
 docs/schema-challenge.md      # checks every schema or Store change must pass first
 docs/adr/         # architecture decisions, one file each: NNNN-<slug>.md; read the ones that touch the area you change
+ARCHITECTURE.md   # arc42 overview: building blocks, runtime and deployment diagrams, the ADR log
 docs/agents/      # how agent skills use the issue tracker and domain docs
 GLOSSARY.md       # domain glossary; use its terms in code, identifiers and docs
 CODING_STANDARDS.md  # Go style, fail-fast and SOLID rules that /code-review enforces
@@ -69,7 +70,7 @@ CODING_STANDARDS.md  # Go style, fail-fast and SOLID rules that /code-review enf
 ## Database
 
 - PostgreSQL only, through GORM with `AutoMigrate` from Go structs. The database runs outside this repo; `DATABASE_URL` (`postgres://user:password@host:port/database`) is the only setting the bot needs. For local work, `docker compose up -d db` starts PostgreSQL 18 with the credentials inline in `docker-compose.yml`, which match `DATABASE_URL` in `.env.example`; the image applies them on the first start of an empty volume.
-- Backups belong to the hosting (the owner's Dokploy), not to this repo. Do not add a backup service, script or schedule here.
+- Backups belong to the hosting infrastructure, not to this repo. Do not add a backup service, script or schedule here.
 - Describe every column with a `comment:` in its `gorm` tag, and every table and named index in `descriptions()` in `internal/db/db.go`, so database tools show what each holds. `TestEverythingDescribed` enforces it.
 - `AutoMigrate` never drops or renames columns. Ask the owner before any destructive schema change.
 - Store Telegram user and chat IDs as `int64`.
@@ -78,6 +79,18 @@ CODING_STANDARDS.md  # Go style, fail-fast and SOLID rules that /code-review enf
 ## Coding standards
 
 [CODING_STANDARDS.md](CODING_STANDARDS.md) holds the Go style, fail-fast and SOLID rules. Read it before writing Go; `/code-review` checks every diff against it.
+
+## Architecture
+
+[ARCHITECTURE.md](ARCHITECTURE.md) (arc42, LEAN), the ADRs in `docs/adr/` and the code always agree. The `arc42-toolkit` plugin, enabled in `.claude/settings.json`, maintains and validates them.
+
+- **Same commit.** A change that makes ARCHITECTURE.md or an ADR wrong updates them in the same commit: a new or removed `internal/` package or import between them, an external interface or Telegram update type, a deployment or release change, a change to a flow in the runtime view, a quality goal or a risk.
+- **Decisions.** A new architecturally significant decision gets a new ADR (`docs/adr/NNNN-<slug>.md`, run `/arc42-section-09`) and its row in section 9 of ARCHITECTURE.md, with the decision and the reason in one line each. ADRs are history: never rewrite a past decision. Write a new ADR, and mark the old one `Superseded by NNNN` (or `Amended by NNNN`) in its status line and in the section 9 row.
+- **Sections.** Edit a section with its skill (`/arc42-section-NN`) so its checklist runs.
+- **Validate every time.** After any change to ARCHITECTURE.md or `docs/adr/`, before committing, run both and fix what they report:
+  - `/arc42-review` on the changed sections and the sections they cross-reference.
+  - `arc42-lint`. Its script detects only one section per file, so lint a split copy: `d=$(mktemp -d) && awk -v d="$d" '/^## [0-9]+\./{n=$2; sub(/\./,"",n); f=sprintf("%s/%02d.md",d,n)} f{print > f}' ARCHITECTURE.md && python3 -I ~/.claude/plugins/marketplaces/arc42-toolkit/scripts/arc42-lint.py "$d" --lang en --format text --strict`.
+- **Deliberate deviations from toolkit conventions**, which the review must not re-flag: diagrams are Mermaid inlined in ARCHITECTURE.md (not C4 PlantUML files in `docs/diagrams/`), and the full ADRs live in `docs/adr/` while section 9 holds their log.
 
 ## Telegram UX
 

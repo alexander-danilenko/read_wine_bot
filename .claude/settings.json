@@ -45,5 +45,16 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "arc42-toolkit": {
+      "source": {
+        "source": "github",
+        "repo": "MSiccDev/arc42-toolkit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "arc42-toolkit@arc42-toolkit": true
   }
 }
