@@ -197,6 +197,19 @@ func TestResultsListLinksEveryWinnerWithAButton(t *testing.T) {
 	}
 }
 
+// With nobody to draw, the message says so, with no list and no buttons.
+func TestResultsListWithoutWinnersSaysSo(t *testing.T) {
+	s := newResultsChatSetup(t, nil)
+
+	text, rows := s.list(t)
+
+	want := `No winners for the <a href="` + postLink(drawChannel, drawPost) + `">giveaway</a> in ` +
+		`<a href="https://t.me/readwine">Read Wine</a>: there is nobody to draw.`
+	if text != want || len(rows) != 0 {
+		t.Errorf("text = %s, rows %+v; want %s and no buttons", text, rows, want)
+	}
+}
+
 func TestResultsListEscapesNames(t *testing.T) {
 	s := newResultsChatSetup(t, []user.User{named(9, "<b>&Co")})
 

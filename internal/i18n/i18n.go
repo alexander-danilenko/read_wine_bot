@@ -73,6 +73,8 @@ const (
 	ReviewReadOnly          Key = "review.read_only"
 	ReviewGreeting          Key = "review.greeting"
 	ReviewGreetingNoChannel Key = "review.greeting_no_channel"
+	ReviewNone              Key = "review.none"
+	ReviewNoneNoChannel     Key = "review.none_no_channel"
 )
 
 // ErrMissingDefault means locales/ has no file for DefaultLang.

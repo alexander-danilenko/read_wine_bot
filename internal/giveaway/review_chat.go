@@ -159,13 +159,18 @@ func (s resultsScreen) confirm(
 func (s resultsScreen) text(lang string, g Giveaway, ch *ChannelInfo, res Results) string {
 	post := postLink(g.ChatID, g.MessageID)
 
+	// Nobody to draw says so, instead of a header over an empty list.
+	if len(res.Winners) == 0 {
+		if ch == nil {
+			return s.texts.Text(lang, i18n.ReviewNoneNoChannel, post)
+		}
+
+		return s.texts.Text(lang, i18n.ReviewNone, post, channelLink(*ch))
+	}
+
 	header := s.texts.Text(lang, i18n.ReviewReadyNoChannel, post)
 	if ch != nil {
 		header = s.texts.Text(lang, i18n.ReviewReady, post, channelLink(*ch))
-	}
-
-	if len(res.Winners) == 0 {
-		return header
 	}
 
 	// The header's markup counts as visible too: overcounting only shortens names more.
