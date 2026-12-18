@@ -3,24 +3,7 @@ import { useT } from "../../hooks";
 import { openLink } from "../../telegram";
 import { Avatar } from "../atoms/Avatar";
 import { Card } from "../atoms/Card";
-
-// WinnerName is what a winner card needs to show a winner.
-export interface WinnerName {
-  user_id: number;
-  first_name: string;
-  last_name: string;
-  username: string;
-  photo: string;
-}
-
-// winnerName is the winner's full name, else their @username, else their Telegram ID.
-export function winnerName(w: Omit<WinnerName, "photo">): string {
-  const full = [w.first_name, w.last_name].filter((part) => part !== "").join(" ");
-  if (full !== "") {
-    return full;
-  }
-  return w.username !== "" ? `@${w.username}` : String(w.user_id);
-}
+import { winnerName, type WinnerName } from "./winnerName";
 
 // WinnerCard is one winner as a card: the profile photo first, as the quickest cue to judge them,
 // then the name, wrapped rather than cut. With a username the name opens their Telegram profile:

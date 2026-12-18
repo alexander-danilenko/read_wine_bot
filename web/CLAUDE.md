@@ -49,7 +49,15 @@ src/
 - Text wraps rather than truncates where it is the thing the user reads (names, titles on their own screen).
 - Only a control looks like a control: status tags use a soft fill, not a border.
 
+## Tests
+
+- Vitest runs `src/**/*.test.ts` (`npm test`, or `npx vitest` to rerun on every save); `make -C web check` runs them.
+- Test logic, not looks: a function whose result type-checks but can still be wrong, such as Kyiv time, paging or the name a winner shows under. How a screen looks stays a check in Telegram.
+- Logic a test covers lives in a plain `.ts` file next to the component that uses it (`pagerSlots.ts` beside `Pager.tsx`). It imports no component and no browser global such as `window`, so the test runs in Node without a DOM.
+- A test file sits next to the file it tests and is named after it (`pagerSlots.test.ts`). Each test says in its name what it proves.
+- Hooks and rendered components are not tested yet: that needs a DOM (jsdom) and Testing Library, which are not on the package list.
+
 ## Checks
 
-- `make -C web check` type-checks, lints and audits. `make check` at the root runs it with everything else; a change is done only when that passes.
+- `make -C web check` type-checks, lints, runs the tests and audits. `make check` at the root runs it with everything else; a change is done only when that passes.
 - After an API change, regenerate `openapi.json` from Go (`UPDATE_OPENAPI=1 go test ./internal/webapp/ -run OpenAPI`); `npm run gen` then rebuilds `src/api/schema.d.ts`.

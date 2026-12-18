@@ -2,7 +2,8 @@ import { Dices } from "lucide-react";
 import type { ReactElement } from "react";
 import { useT } from "../../hooks";
 import { SubscriptionTag, type Subscription } from "../atoms/SubscriptionTag";
-import { WinnerCard, winnerName, type WinnerName } from "../molecules/WinnerCard";
+import { WinnerCard } from "../molecules/WinnerCard";
+import { winnerName, type WinnerName } from "../molecules/winnerName";
 
 // ReviewWinner is one winner under review: their card, then right under it, closer to it than to
 // the next winner, their subscription to each channel and, for onReroll, the reroll button.

@@ -25,6 +25,7 @@ src/api/schema.d.ts: openapi.json $(DEPS)
 check: src/api/schema.d.ts
 	npx --no-install tsc --noEmit
 	npx --no-install eslint --max-warnings=0 .
+	npx --no-install vitest run
 	npm audit
 
 # Only the bundle: check already type-checks and lints. The Dockerfile and GoReleaser use

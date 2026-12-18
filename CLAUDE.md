@@ -26,7 +26,7 @@ Use issue references without being asked:
 | `make run` | Build the Mini App into `internal/webapp/dist`, which the binary embeds, then run the bot (`go run .`) |
 | `make check` | Every gate: `web-check` (the web gate), tidy, `build` (the Mini App, then the bot), lint, race-detecting tests, `govulncheck`, dead code, `actionlint`. A task is done only when it passes; CI runs the same command |
 | `make fmt` | Format with gofumpt and goimports |
-| `make -C web check` | The Mini App gate: type-check, strict TypeScript and React lint (`web/eslint.config.js`), `npm audit`. |
+| `make -C web check` | The Mini App gate: type-check, strict TypeScript and React lint (`web/eslint.config.js`), Vitest tests, `npm audit`. |
 | `go run .` | Run the bot |
 | `go build .` | Build the bot binary `./read_wine_bot` |
 | `go build ./...` | Compile everything |
@@ -66,7 +66,7 @@ CODING_STANDARDS.md  # Go style, fail-fast and SOLID rules that /code-review enf
 
 - Solve it with the standard library first (`net/http`, `encoding/json`, `log/slog`, `context`, `errors`, `slices`, `maps`, `testing`).
 - Approved modules (also the depguard allowlist in `.golangci.yml`, so any other import fails the lint): `gorm.io/gorm`, `gorm.io/driver/postgres`, `github.com/go-telegram/bot`, `github.com/danielgtaylor/huma/v2` (the Mini App API and its OpenAPI spec, with the `humago` adapter only). Add nothing else without the owner's approval.
-- The Mini App's npm packages are limited the same way: runtime `react`, `react-dom`, `openapi-fetch`, `lucide-react` (icons); build-only `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `typescript`, `openapi-typescript`, `@types/react`, `@types/react-dom`, and the linter `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@eslint-react/eslint-plugin`.
+- The Mini App's npm packages are limited the same way: runtime `react`, `react-dom`, `openapi-fetch`, `lucide-react` (icons); build-only `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `typescript`, `openapi-typescript`, `@types/react`, `@types/react-dom`, the test runner `vitest`, and the linter `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `@eslint-react/eslint-plugin`.
 - After changing an API operation, run `UPDATE_OPENAPI=1 go test ./internal/webapp/ -run OpenAPI` to rewrite `web/openapi.json`; the test fails while it is out of date.
 - To propose a module, state what the standard library lacks, the module's transitive dependency count and its last release date.
 - Keep `CGO_ENABLED=0` builds working: the binary is static.
