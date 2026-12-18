@@ -37,6 +37,7 @@ src/
 - Use the shared hooks instead of repeating their state by hand:
   - `useLoad` loads data for a screen and keeps the last result while it reloads; the loader passed to it must be stable (`useCallback`).
   - `useAction` runs an action on a tap: one at a time, named by a key, so the button that started it shows busy, and keeps the last failure for `ErrorText`. Its `run` resolves to the error, so the screen can react to a code such as `stale`.
+  - `usePoll` reloads a screen every few seconds while it waits for the bot, such as a due giveaway waiting for its draw.
   - `useT` translates; `useNotify` shows a toast.
   - `useBackButton` and `useTelegramTheme` connect the app to Telegram.
 - A hook holds logic, not markup: it returns data and functions, never JSX.

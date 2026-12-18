@@ -5,7 +5,7 @@ import type { TextKey } from "../i18n";
 import { openLink } from "../telegram";
 import { formatEnd } from "../time";
 import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, WinnerCard } from "../components";
-import { useAction, useLoad, useNotify, useT } from "../hooks";
+import { useAction, useLoad, useNotify, usePoll, useT } from "../hooks";
 import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
@@ -30,6 +30,10 @@ export default function GiveawayDetails(props: {
   const { busy: pending, failure, run: track } = useAction<"act" | "winners" | "greeting">();
   const busy = pending === "act";
   const [link, setLink] = useState("");
+
+  // The bot draws a due giveaway within a minute; until then the screen checks every few seconds,
+  // so the review opens up, or the winners show, without leaving and coming back.
+  usePoll(g.data?.giveaway.status === "due", g.reload);
 
   if (g.loading && g.data === undefined) {
     return <Loading />;
