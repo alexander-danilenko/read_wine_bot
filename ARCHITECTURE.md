@@ -209,6 +209,9 @@ sequenceDiagram
         GA->>TG: Edit the message to the current winners
     end
     Admin->>Web: Open the review, reroll if needed
+    opt Reroll in the Mini App
+        GA->>TG: Send the creator the current winners, in place of the post-draw message
+    end
     Web->>GA: Publish (through webapp)
     GA->>PG: ClaimResults, row locked (ADR 0004)
     GA->>TG: Post the results under the channel post

@@ -70,7 +70,7 @@ func NewDrawer(
 // DrawDue draws every giveaway that is due now and sends each one's results to its creator
 // for review through b. main runs it once a minute with internal/cron.
 func (d *Drawer) DrawDue(ctx context.Context, b *bot.Bot) {
-	d.drawDue(ctx, drawAnnouncer{BotAPI: BotAPI{b: b}, b: b, reviews: d.reviews})
+	d.drawDue(ctx, drawAnnouncer{BotAPI: BotAPI{b: b}, BotReviews: NewBotReviews(b, d.reviews)})
 }
 
 // drawDue draws every giveaway that is due now. A failure in one giveaway is logged and the
@@ -181,11 +181,21 @@ func (d *Drawer) announce(ctx context.Context, tg Announcer, g Giveaway) {
 // sender sends the review through the bot.
 type drawAnnouncer struct {
 	BotAPI
+	BotReviews
+}
 
+// BotReviews sends a drawn giveaway's results to its creator through a bot.
+type BotReviews struct {
 	b       *bot.Bot
 	reviews ReviewSender
 }
 
-func (a drawAnnouncer) SendReview(ctx context.Context, g Giveaway) {
-	a.reviews.SendReview(ctx, a.b, g)
+// NewBotReviews returns the BotReviews that send reviews through bot b.
+func NewBotReviews(b *bot.Bot, reviews ReviewSender) BotReviews {
+	return BotReviews{b: b, reviews: reviews}
+}
+
+// SendReview sends g's current winners to its creator.
+func (r BotReviews) SendReview(ctx context.Context, g Giveaway) {
+	r.reviews.SendReview(ctx, r.b, g)
 }

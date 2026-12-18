@@ -209,14 +209,26 @@ type App struct {
 	ed       *Editor
 	reviewer *Reviewer
 	store    AppStore
+	reviews  CreatorReview
 	primary  int64 // the chat ID of the primary channel, whose admins run giveaways
 	log      *slog.Logger
 }
 
+// CreatorReview sends a drawn giveaway's current winners to its creator, in place of the
+// post-draw message.
+type CreatorReview interface {
+	SendReview(ctx context.Context, g Giveaway)
+}
+
 // NewApp returns the Mini App's entry to the rules of ed and reviewer, for the admins of the
-// primary channel.
-func NewApp(ed *Editor, reviewer *Reviewer, store AppStore, primary int64) *App {
-	return &App{ed: ed, reviewer: reviewer, store: store, primary: primary, log: ed.svc.log}
+// primary channel. After a reroll, reviews sends the creator the new winners.
+func NewApp(
+	ed *Editor, reviewer *Reviewer, store AppStore, reviews CreatorReview, primary int64,
+) *App {
+	return &App{
+		ed: ed, reviewer: reviewer, store: store, reviews: reviews, primary: primary,
+		log: ed.svc.log,
+	}
 }
 
 // Page is one page of a giveaway list and how many giveaways the whole list holds.

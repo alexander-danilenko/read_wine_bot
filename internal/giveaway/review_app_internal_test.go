@@ -32,7 +32,20 @@ type reviewTelegram struct {
 	*fakeSubscriptionTelegram
 }
 
+// sentReviews records the giveaways whose review the App sent their creator.
+type sentReviews []uint
+
+func (s *sentReviews) SendReview(_ context.Context, g Giveaway) { *s = append(*s, g.ID) }
+
 func newReviewApp(t *testing.T, store *fakeReviewStore) *App {
+	t.Helper()
+
+	app, _ := newReviewAppSent(t, store)
+
+	return app
+}
+
+func newReviewAppSent(t *testing.T, store *fakeReviewStore) (*App, *sentReviews) {
 	t.Helper()
 
 	texts, err := i18n.Load()
@@ -43,12 +56,15 @@ func newReviewApp(t *testing.T, store *fakeReviewStore) *App {
 	log := slog.New(slog.DiscardHandler)
 	svc := &Service{texts: texts, kyiv: time.UTC, now: time.Now, log: log}
 
+	sent := &sentReviews{}
+
 	return NewApp(
 		&Editor{svc: svc, giveaways: store, counter: noCounts{}},
 		newTestReviewer(t, store),
 		reviewAppStore{fakeReviewStore: store},
+		sent,
 		drawChannel,
-	)
+	), sent
 }
 
 func newReviewTelegram() reviewTelegram {
@@ -151,7 +167,8 @@ func TestAppReviewNotAdmin(t *testing.T) {
 func TestAppReroll(t *testing.T) {
 	store := newFakeReviewStore()
 	store.drawn([]user.User{ann()}, bob())
-	app, tg := newReviewApp(t, store), newReviewTelegram()
+	app, sent := newReviewAppSent(t, store)
+	tg := newReviewTelegram()
 
 	v, err := app.Reroll(t.Context(), tg, creatorID, reviewID, 1)
 	if err != nil {
@@ -165,6 +182,10 @@ func TestAppReroll(t *testing.T) {
 	// Ann was rerolled out already, so a second tap on her reroll is stale.
 	_, err = app.Reroll(t.Context(), tg, creatorID, reviewID, 1)
 	wantCode(t, err, CodeStale)
+
+	if len(*sent) != 1 || (*sent)[0] != reviewID {
+		t.Errorf("reviews sent for %v, want one for the reroll that succeeded", *sent)
+	}
 
 	// Publish with the count from before the reroll is stale: the winners changed since.
 	wantCode(t, app.Publish(t.Context(), tg, creatorID, reviewID, 0), CodeStale)

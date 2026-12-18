@@ -97,7 +97,8 @@ func (a *App) Review(
 	return a.reviewView(ctx, tg, userID, r)
 }
 
-// Reroll replaces winner out of giveaway id with another eligible participant.
+// Reroll replaces winner out of giveaway id with another eligible participant, then sends the
+// creator the new winners, so the post-draw message in their chat stays current.
 func (a *App) Reroll(
 	ctx context.Context,
 	tg ReviewTelegramAll,
@@ -109,6 +110,8 @@ func (a *App) Reroll(
 	if err := reviewErr(r, CodeStale); err != nil {
 		return ReviewView{}, err
 	}
+
+	a.reviews.SendReview(ctx, r.Giveaway)
 
 	return a.reviewView(ctx, tg, userID, r)
 }

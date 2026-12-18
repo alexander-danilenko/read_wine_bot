@@ -10,7 +10,7 @@ import (
 // ADR 0006: a move whose new button fails leaves the giveaway on its old post.
 func TestAppMoveAttachFails(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
 	s.tg.attachErr = giveaway.ErrPostGone
@@ -26,7 +26,7 @@ func TestAppMoveAttachFails(t *testing.T) {
 // Cancel removes the button before it writes the row, so a failed removal changes nothing.
 func TestAppCancelButtonStays(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
 	s.tg.removeErr = errBoom
@@ -41,7 +41,7 @@ func TestAppCancelButtonStays(t *testing.T) {
 
 func TestAppRestoreAfterEnd(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
 	if _, err := app.Cancel(t.Context(), s.tg, adminID, v.ID); err != nil {

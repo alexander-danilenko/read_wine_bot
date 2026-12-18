@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, CircleX, ExternalLink, RefreshCw, Send } from "lucide-react";
+import { CircleCheck, CircleHelp, CircleX, ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Review as ReviewData } from "../api/client";
 import { useT } from "../i18n";
@@ -70,7 +70,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
   const notify = useNotify();
   const review = useLoad(useCallback(async () => must(api.GET("/api/reviews/{id}", { params: { path: { id } } })), [id]));
   const [asking, setAsking] = useState<"publish" | "skip">();
-  const [busy, setBusy] = useState<number | "close" | "send">();
+  const [busy, setBusy] = useState<number | "close">();
   const [failure, setFailure] = useState<unknown>();
   // rerolling is the winner a reroll asks about: a reroll cannot be undone.
   const [rerolling, setRerolling] = useState<Winner>();
@@ -101,20 +101,6 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
     } finally {
       setBusy(undefined);
       setRerolling(undefined);
-    }
-  };
-
-  // sendWinners has the bot message the current winners to the admin, to forward to partners.
-  const sendWinners = async (): Promise<void> => {
-    setBusy("send");
-    setFailure(undefined);
-    try {
-      await must(api.POST("/api/reviews/{id}/send-winners", { params: { path: { id } } }));
-      notify(t("review.winnersSent"));
-    } catch (err) {
-      failed(err);
-    } finally {
-      setBusy(undefined);
     }
   };
 
@@ -172,11 +158,6 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
         <ActionRow icon={<ExternalLink />} onClick={() => { openLink(data.giveaway.post_link); }}>
           {t("details.post")}
         </ActionRow>
-        {data.winners.length > 0 && (
-          <ActionRow icon={<Send />} onClick={() => void sendWinners()} busy={busy === "send"} disabled={busy !== undefined}>
-            {t("review.sendWinners")}
-          </ActionRow>
-        )}
       </Card>
       {data.can_act && (
         <>

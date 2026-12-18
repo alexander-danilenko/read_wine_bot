@@ -33,7 +33,7 @@ import (
 // version is the bot's semantic version (semver.org), bumped by every commit that changes the
 // bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
 // can be checked.
-const version = "3.6.0"
+const version = "3.7.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -110,9 +110,13 @@ func run() error {
 		return err
 	}
 
-	drawer := newDrawer(store, users, texts, cfg.PrimaryChannel, log)
-
-	app := giveaway.NewApp(editor, reviewer, store, cfg.PrimaryChannel)
+	notifier := giveaway.NewReviewNotifier(users, store, texts, keyboard.NewTracker(users, log), log)
+	drawer := giveaway.NewDrawer(
+		store, giveaway.AcceptAll, rand.Shuffle, notifier, time.Now, log, cfg.PrimaryChannel,
+	)
+	app := giveaway.NewApp(
+		editor, reviewer, store, giveaway.NewBotReviews(b, notifier), cfg.PrimaryChannel,
+	)
 
 	mux, err := newMiniApp(ctx, cfg.TelegramBotToken, b, static, app, users, texts, log)
 	if err != nil {
@@ -287,34 +291,6 @@ func allowedUpdates() bot.AllowedUpdates {
 		models.AllowedUpdateChatMember,
 		models.AllowedUpdateChatJoinRequest,
 	}
-}
-
-// newDrawer returns the winner draw of the primary channel, which sends the creator the
-// winners with a reroll button each.
-func newDrawer(
-	store *giveaway.Store,
-	users *user.Store,
-	texts *i18n.Catalog,
-	primary int64,
-	log *slog.Logger,
-) *giveaway.Drawer {
-	notifier := giveaway.NewReviewNotifier(
-		users,
-		store,
-		texts,
-		keyboard.NewTracker(users, log),
-		log,
-	)
-
-	return giveaway.NewDrawer(
-		store,
-		giveaway.AcceptAll,
-		rand.Shuffle,
-		notifier,
-		time.Now,
-		log,
-		primary,
-	)
 }
 
 // newReviewer returns the results review rules of the primary channel. A replacement winner is

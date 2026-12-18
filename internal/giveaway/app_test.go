@@ -56,7 +56,7 @@ func wantAppError(t *testing.T, err error, code, field string) {
 
 func TestAppCreate(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -149,7 +149,7 @@ func TestAppCreateRejects(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newSetup(t)
-			app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+			app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 			f := appFields(s)
 			tc.change(s, &f)
 
@@ -169,7 +169,7 @@ func TestAppCreateRejects(t *testing.T) {
 
 func TestAppCreateOnTakenPost(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	mustCreate(t, s, app, adminID, appFields(s))
 
@@ -184,7 +184,7 @@ func TestAppCreateOnTakenPost(t *testing.T) {
 // admin's next create, on the same post or another.
 func TestAppCreateAfterFailedAttach(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	s.tg.attachErr = giveaway.ErrPostGone
 
@@ -211,7 +211,7 @@ func TestAppCreateAfterFailedAttach(t *testing.T) {
 // AE5: the end is Kyiv wall-clock time whatever the phone's zone; the app sends it as typed.
 func TestAppCreateEndIsKyivTime(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	f := appFields(s)
 	f.EndsAt = "2026-12-01T20:00"
 
@@ -235,7 +235,7 @@ func TestAppCreateEndIsKyivTime(t *testing.T) {
 // channel, a draft and a missing ID all answer not_found, even to the creator.
 func TestAppGet(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -283,7 +283,7 @@ func TestAppGet(t *testing.T) {
 
 func TestAppEdit(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -314,7 +314,7 @@ func TestAppEdit(t *testing.T) {
 
 func TestAppCancelAndRestore(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -366,7 +366,7 @@ func wantLists(t *testing.T, s *setup, app *giveaway.App, running, archived []ui
 
 func TestAppFinishNow(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -382,7 +382,7 @@ func TestAppFinishNow(t *testing.T) {
 
 func TestAppMove(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -416,7 +416,7 @@ func TestAppMove(t *testing.T) {
 // none of another channel.
 func TestAppListCoversPrimaryChannel(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	byA := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -460,7 +460,7 @@ func TestAppListCoversPrimaryChannel(t *testing.T) {
 
 func TestAppArchived(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	ids := make([]uint, 0, 3)
 
@@ -512,7 +512,7 @@ func pageIDs(p giveaway.Page) []uint {
 
 func TestAppListNewestFirst(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	first := mustCreate(t, s, app, adminID, appFields(s))
 
@@ -534,7 +534,7 @@ func TestAppListNewestFirst(t *testing.T) {
 // stays in the result without title or photo.
 func TestAppChannels(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
 	got := app.Channels(t.Context(), s.tg, []giveaway.View{v, v}, []giveaway.View{v})
@@ -600,7 +600,7 @@ func TestAppRole(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newSetup(t)
-			app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+			app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 			got, err := app.Role(t.Context(), tt.tg, adminID)
 			if (err != nil) != tt.wantErr || got != tt.want {
@@ -620,7 +620,7 @@ func TestAppRole(t *testing.T) {
 // refusal comes before anything reaches the store or the post.
 func TestAppCreateByReadOnlyAdmin(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	s.tg.role = giveaway.RoleReadOnly
 
 	_, err := app.Create(t.Context(), s.tg, adminID, "en", appFields(s))
@@ -656,7 +656,7 @@ func TestAppChangesByReadOnlyCreator(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := newSetup(t)
-			app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+			app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 			v := mustCreate(t, s, app, adminID, appFields(s))
 			before := *s.store.rows[v.ID]
 			s.tg.role = giveaway.RoleReadOnly
@@ -676,7 +676,7 @@ func TestAppChangesByReadOnlyCreator(t *testing.T) {
 // lists and the details, and the store is never read for them.
 func TestAppReadsByPartner(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 	s.tg.role, s.store.reads = giveaway.RolePartner, 0
 
@@ -721,7 +721,7 @@ func TestAppFailedRoleLookup(t *testing.T) {
 	for name, read := range reads {
 		t.Run(name, func(t *testing.T) {
 			s := newSetup(t)
-			app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+			app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 			v := mustCreate(t, s, app, adminID, appFields(s))
 			s.tg.roleErr = errTelegram
 
@@ -736,7 +736,7 @@ func TestAppFailedRoleLookup(t *testing.T) {
 
 	t.Run("create", func(t *testing.T) {
 		s := newSetup(t)
-		app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+		app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 		s.tg.roleErr = errTelegram
 
 		_, err := app.Create(t.Context(), s.tg, adminID, "en", appFields(s))
@@ -772,7 +772,7 @@ func TestAppFailedRoleLookup(t *testing.T) {
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
 			s := newSetup(t)
-			app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+			app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 			v := mustCreate(t, s, app, adminID, appFields(s))
 			before := *s.store.rows[v.ID]
 			s.tg.roleErr = errTelegram
@@ -793,7 +793,7 @@ func TestAppFailedRoleLookup(t *testing.T) {
 // in the list.
 func TestAppCanChange(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 	v := mustCreate(t, s, app, adminID, appFields(s))
 
 	if !v.CanChange {
@@ -832,7 +832,7 @@ func TestAppCanChange(t *testing.T) {
 
 func TestAppAdminLabel(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	f := appFields(s)
 	f.AdminLabel = "  Wine of the month  "
@@ -873,7 +873,7 @@ func TestAppAdminLabel(t *testing.T) {
 
 func TestAppAdminLabelFinishAndClear(t *testing.T) {
 	s := newSetup(t)
-	app := giveaway.NewApp(s.ed, nil, s.store, channelID)
+	app := giveaway.NewApp(s.ed, nil, s.store, nil, channelID)
 
 	f := appFields(s)
 	label := "Rioja"
