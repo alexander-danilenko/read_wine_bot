@@ -12,10 +12,10 @@ export interface ThemeParams {
 }
 
 interface BackButton {
-  show(): void;
-  hide(): void;
-  onClick(cb: () => void): void;
-  offClick(cb: () => void): void;
+  show: () => void;
+  hide: () => void;
+  onClick: (cb: () => void) => void;
+  offClick: (cb: () => void) => void;
 }
 
 interface WebApp {
@@ -23,11 +23,11 @@ interface WebApp {
   colorScheme: "light" | "dark";
   themeParams: ThemeParams;
   BackButton: BackButton;
-  ready(): void;
-  expand(): void;
-  openTelegramLink(url: string): void;
-  onEvent(event: "themeChanged", cb: () => void): void;
-  offEvent(event: "themeChanged", cb: () => void): void;
+  ready: () => void;
+  expand: () => void;
+  openTelegramLink: (url: string) => void;
+  onEvent: (event: "themeChanged", cb: () => void) => void;
+  offEvent: (event: "themeChanged", cb: () => void) => void;
 }
 
 declare global {

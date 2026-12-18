@@ -1,13 +1,20 @@
 import { EyeOff } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type SubmitEvent } from "react";
 import { api, Failure, must, type Giveaway } from "../api/client";
 import { useT, type T } from "../i18n";
 import { defaultEnd } from "../time";
 import { Button, Card, ErrorText, Row, Section, SectionTitle, Title, useNotify } from "../ui";
 
-type Field = "post_link" | "ends_at" | "winners" | "button_text" | "admin_label";
+const fields = ["post_link", "ends_at", "winners", "button_text", "admin_label"] as const;
 
-type Values = { ends_at: string; winners: number; button_text: string; admin_label: string };
+type Field = (typeof fields)[number];
+
+// filled reports whether text holds something: an error or note that is there and not empty.
+function filled(text: string | undefined): text is string {
+  return text !== undefined && text !== "";
+}
+
+interface Values { ends_at: string; winners: number; button_text: string; admin_label: string }
 
 // changed returns only the fields an edit changes, so an untouched end time that has passed
 // does not block a change to another field.
@@ -31,7 +38,15 @@ function boxClass(invalid: boolean): string {
 }
 
 // FieldNote is the help or error text under a field's card.
-function FieldNote({ id, error, children }: { id: string; error?: boolean; children: ReactNode }) {
+function FieldNote({
+  id,
+  error = false,
+  children,
+}: {
+  id: string;
+  error?: boolean | undefined;
+  children: ReactNode;
+}): ReactElement {
   return (
     <p id={`${id}-note`} className={`px-4 text-sm ${error ? "text-danger" : "text-hint"}`}>
       {children}
@@ -41,7 +56,15 @@ function FieldNote({ id, error, children }: { id: string; error?: boolean; child
 
 // FieldCard is one form field in its own card: a row with the label and the control, and the
 // field's help or error text under the card.
-function FieldCard(props: { id: string; label: string; htmlFor?: string; wrap?: boolean; note?: ReactNode; error?: boolean; children: ReactNode }) {
+function FieldCard(props: {
+  id: string;
+  label: string;
+  htmlFor?: string;
+  wrap?: boolean;
+  note?: ReactNode;
+  error?: boolean;
+  children: ReactNode;
+}): ReactElement {
   return (
     <div className="flex flex-col gap-1.5">
       <Card>
@@ -49,7 +72,7 @@ function FieldCard(props: { id: string; label: string; htmlFor?: string; wrap?: 
           {props.children}
         </Row>
       </Card>
-      {props.note && (
+      {props.note !== undefined && (
         <FieldNote id={props.id} error={props.error}>
           {props.note}
         </FieldNote>
@@ -58,9 +81,18 @@ function FieldCard(props: { id: string; label: string; htmlFor?: string; wrap?: 
   );
 }
 
+// NoteProps are the ARIA attributes that tie a control to the note under its card.
+interface NoteProps {
+  "aria-invalid": true | undefined;
+  "aria-describedby": string | undefined;
+}
+
 // noteProps marks a control invalid and links it to the note under its card, when there is one.
-function noteProps(id: string, error?: string, hasNote = true) {
-  return { "aria-invalid": error ? true : undefined, "aria-describedby": hasNote || error ? `${id}-note` : undefined };
+function noteProps(id: string, error?: string, hasNote = true): NoteProps {
+  return {
+    "aria-invalid": filled(error) ? true : undefined,
+    "aria-describedby": hasNote || filled(error) ? `${id}-note` : undefined,
+  };
 }
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
@@ -73,15 +105,15 @@ function TimeSelect(props: {
   value: string;
   options: string[];
   onChange: (v: string) => void;
-  error: { "aria-invalid"?: boolean; "aria-describedby"?: string };
-}) {
+  error: NoteProps;
+}): ReactElement {
   return (
     <div className="relative w-[4.5rem] shrink-0">
       <select
         aria-label={props.label}
         value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        className={`${boxClass(!!props.error["aria-invalid"])} w-full appearance-none pr-7`}
+        onChange={(e) => { props.onChange(e.target.value); }}
+        className={`${boxClass(props.error["aria-invalid"] === true)} w-full appearance-none pr-7`}
         {...props.error}
       >
         {props.options.map((o) => (
@@ -98,11 +130,23 @@ function TimeSelect(props: {
 // EndField picks the end as a native date and the time as two lists, so the time is always
 // 24-hour: a datetime-local input shows AM/PM on devices set to a 12-hour locale. On a narrow
 // phone the controls wrap under the label.
-function EndField({ value, onChange, error, t }: { value: string; onChange: (v: string) => void; error?: string; t: T }) {
+function EndField({
+  value,
+  onChange,
+  error,
+  t,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error?: string | undefined;
+  t: T;
+}): ReactElement {
   const id = useId();
   const [date = "", time = "19:00"] = value.split("T");
   const [hour = "19", minute = "00"] = time.split(":");
-  const set = (d: string, h: string, m: string) => onChange(`${d}T${h}:${m}`);
+  const set = (d: string, h: string, m: string): void => {
+    onChange(`${d}T${h}:${m}`);
+  };
   const props = noteProps(id, error, false);
 
   return (
@@ -114,13 +158,17 @@ function EndField({ value, onChange, error, t }: { value: string; onChange: (v: 
         // Uncontrolled: while a part of the date is being edited, Safari's WebView reports "",
         // and a controlled input would write the old date back. Only complete dates count.
         defaultValue={date}
-        onChange={(e) => e.target.value && set(e.target.value, hour, minute)}
-        className={`${boxClass(!!error)} min-w-0 flex-1`}
+        onChange={(e) => {
+          if (e.target.value !== "") {
+            set(e.target.value, hour, minute);
+          }
+        }}
+        className={`${boxClass(filled(error))} min-w-0 flex-1`}
         {...props}
       />
-      <TimeSelect label={t("form.hour")} value={hour} options={hours} onChange={(h) => set(date, h, minute)} error={props} />
+      <TimeSelect label={t("form.hour")} value={hour} options={hours} onChange={(h) => { set(date, h, minute); }} error={props} />
       <span aria-hidden>:</span>
-      <TimeSelect label={t("form.minute")} value={minute} options={minutes} onChange={(m) => set(date, hour, m)} error={props} />
+      <TimeSelect label={t("form.minute")} value={minute} options={minutes} onChange={(m) => { set(date, hour, m); }} error={props} />
     </FieldCard>
   );
 }
@@ -128,52 +176,66 @@ function EndField({ value, onChange, error, t }: { value: string; onChange: (v: 
 // GiveawayForm creates a giveaway, or edits one when given. A failed submit keeps every value
 // and shows the error next to the field it concerns. onDirty hears whether the values differ
 // from the ones the form opened with, and false once the form closes.
-export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: Giveaway) => void; onDirty: (dirty: boolean) => void }) {
+export default function GiveawayForm(props: {
+  giveaway?: Giveaway;
+  onDone: (g: Giveaway) => void;
+  onDirty: (dirty: boolean) => void;
+}): ReactElement {
   const { giveaway, onDone, onDirty } = props;
   const t = useT();
   const notify = useNotify();
   const id = useId();
   const [initial] = useState(() => ({
     post_link: "",
-    ends_at: giveaway?.ends_at || defaultEnd(),
+    ends_at: giveaway !== undefined && giveaway.ends_at !== "" ? giveaway.ends_at : defaultEnd(),
     winners: String(giveaway?.winners ?? 1),
     button_text: giveaway?.button_text ?? t("form.defaultButton"),
     admin_label: giveaway?.admin_label ?? "",
   }));
   const [values, setValues] = useState(initial);
-  const dirty = (Object.keys(values) as Field[]).some((k) => values[k] !== initial[k]);
+  const dirty = fields.some((k) => values[k] !== initial[k]);
 
   useEffect(() => {
     onDirty(dirty);
-    return () => onDirty(false);
+    return () => {
+      onDirty(false);
+    };
   }, [dirty, onDirty]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>();
-  // open is false once the form has closed, so a save that finishes after the admin left it
+  // openRef is false once the form has closed, so a save that finishes after the admin left it
   // through "Discard changes?" does not pull them back to the giveaway.
-  const open = useRef(true);
+  const openRef = useRef(true);
   useEffect(() => {
-    open.current = true;
+    openRef.current = true;
     return () => {
-      open.current = false;
+      openRef.current = false;
     };
   }, []);
 
-  const set = (field: Field) => (e: { target: { value: string } }) => setValues({ ...values, [field]: e.target.value });
+  const set =
+    (field: Field) =>
+    (e: { target: { value: string } }): void => {
+      setValues({ ...values, [field]: e.target.value });
+    };
 
-  const submit = async (e: FormEvent) => {
+  // submit stops the browser's own submit at once, before its first await.
+  const submit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setBusy(true);
     setFailure(undefined);
     const body = { ends_at: values.ends_at, winners: Number(values.winners), button_text: values.button_text, admin_label: values.admin_label };
     try {
-      const g = giveaway
-        ? await must(
+      const g =
+        giveaway !== undefined
+          ? await must(
             api.PATCH("/api/giveaways/{id}", { params: { path: { id: giveaway.id } }, body: changed(giveaway, body) }),
           )
         : await must(api.POST("/api/giveaways", { body: { ...body, post_link: values.post_link } }));
-      notify(t(giveaway ? "form.saved" : "form.created"));
-      if (open.current) onDone(g);
+      notify(t(giveaway !== undefined ? "form.saved" : "form.created"));
+      if (openRef.current) {
+        onDone(g);
+      }
     } catch (err) {
       setFailure(err instanceof Failure ? err : new Failure(undefined));
     } finally {
@@ -182,18 +244,19 @@ export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: G
   };
 
   // fieldError is the error text of field, when the last failure concerns it.
-  const fieldError = (field: Field) => (failure?.field === field ? t(`error.${failure.code}`) : undefined);
-  const general = failure && !failure.field;
+  const fieldError = (field: Field): string | undefined =>
+    failure?.field === field ? t(`error.${failure.code}`) : undefined;
+  const general = failure !== undefined && !filled(failure.field);
   const linkError = fieldError("post_link");
   const winnersError = fieldError("winners");
   const buttonError = fieldError("button_text");
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={(e) => void submit(e)} noValidate>
       <Section>
-        <Title>{t(giveaway ? "form.editTitle" : "form.newTitle")}</Title>
+        <Title>{t(giveaway !== undefined ? "form.editTitle" : "form.newTitle")}</Title>
         {general && <ErrorText error={failure} />}
-        {!giveaway && (
+        {giveaway === undefined && (
           <div className="flex flex-col gap-1.5">
             <SectionTitle>
               <label htmlFor={`${id}-link`}>{t("form.postLink")}</label>
@@ -211,10 +274,10 @@ export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: G
                 autoCorrect="off"
                 spellCheck={false}
                 {...noteProps(`${id}-link`, linkError)}
-                className={`${controlClass(!!linkError)} w-full rounded-2xl bg-transparent px-4`}
+                className={`${controlClass(filled(linkError))} w-full rounded-2xl bg-transparent px-4`}
               />
             </Card>
-            <FieldNote id={`${id}-link`} error={!!linkError}>
+            <FieldNote id={`${id}-link`} error={filled(linkError)}>
               {linkError ?? t("form.postLinkHelp")}
             </FieldNote>
           </div>
@@ -242,11 +305,11 @@ export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: G
         </FieldCard>
         <EndField
           value={values.ends_at}
-          onChange={(ends_at) => setValues({ ...values, ends_at })}
+          onChange={(ends_at) => { setValues({ ...values, ends_at }); }}
           error={fieldError("ends_at")}
           t={t}
         />
-        <FieldCard id={`${id}-winners`} label={t("form.winners")} htmlFor={`${id}-winners`} note={winnersError ?? t("form.winnersHelp")} error={!!winnersError}>
+        <FieldCard id={`${id}-winners`} label={t("form.winners")} htmlFor={`${id}-winners`} note={winnersError ?? t("form.winnersHelp")} error={filled(winnersError)}>
           <input
             id={`${id}-winners`}
             type="number"
@@ -258,10 +321,10 @@ export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: G
             step={1}
             inputMode="numeric"
             {...noteProps(`${id}-winners`, winnersError)}
-            className={`${boxClass(!!winnersError)} w-16 [appearance:textfield] text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+            className={`${boxClass(filled(winnersError))} w-16 [appearance:textfield] text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
           />
         </FieldCard>
-        <FieldCard id={`${id}-button`} label={t("form.buttonText")} htmlFor={`${id}-button`} note={buttonError ?? t("form.buttonTextHelp")} error={!!buttonError}>
+        <FieldCard id={`${id}-button`} label={t("form.buttonText")} htmlFor={`${id}-button`} note={buttonError ?? t("form.buttonTextHelp")} error={filled(buttonError)}>
           <input
             id={`${id}-button`}
             value={values.button_text}
@@ -269,11 +332,11 @@ export default function GiveawayForm(props: { giveaway?: Giveaway; onDone: (g: G
             required
             maxLength={64}
             {...noteProps(`${id}-button`, buttonError)}
-            className={`${controlClass(!!buttonError)} w-full min-w-0 rounded-lg bg-transparent text-right`}
+            className={`${controlClass(filled(buttonError))} w-full min-w-0 rounded-lg bg-transparent text-right`}
           />
         </FieldCard>
         <Button type="submit" variant="primary" full busy={busy}>
-          {t(giveaway ? "app.save" : "form.create")}
+          {t(giveaway !== undefined ? "app.save" : "form.create")}
         </Button>
       </Section>
     </form>

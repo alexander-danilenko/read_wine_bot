@@ -1,5 +1,5 @@
 import { ChevronRight, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Giveaway, type Me } from "../api/client";
 import { useT, type TextKey } from "../i18n";
 import { openLink } from "../telegram";
@@ -9,21 +9,36 @@ import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
 
-export default function GiveawayDetails(props: { id: number; role: Me["role"]; onEdit: (g: Giveaway) => void; onReview: () => void }) {
+// hasField reports whether failure names a form field, so its text shows next to that field.
+function hasField(failure: Failure): boolean {
+  return failure.field !== undefined && failure.field !== "";
+}
+
+export default function GiveawayDetails(props: {
+  id: number;
+  role: Me["role"];
+  onEdit: (g: Giveaway) => void;
+  onReview: () => void;
+}): ReactElement {
   const t = useT();
   const notify = useNotify();
-  const g = useLoad(() => must(api.GET("/api/giveaways/{id}", { params: { path: { id: props.id } } })), [props.id]);
+  const { id } = props;
+  const g = useLoad(useCallback(async () => must(api.GET("/api/giveaways/{id}", { params: { path: { id } } })), [id]));
   const [asking, setAsking] = useState<Action | "move">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [link, setLink] = useState("");
 
-  if (g.loading && !g.data) return <Loading />;
-  if (!g.data) return <ErrorText error={g.error} onRetry={g.reload} />;
+  if (g.loading && g.data === undefined) {
+    return <Loading />;
+  }
+  if (g.data === undefined) {
+    return <ErrorText error={g.error} onRetry={g.reload} />;
+  }
   const { giveaway, channel } = g.data;
 
   // run calls an action and shows its result; a stale giveaway reloads (someone changed it).
-  const run = async (call: () => Promise<Giveaway>, done: TextKey) => {
+  const run = async (call: () => Promise<Giveaway>, done: TextKey): Promise<void> => {
     setBusy(true);
     setFailure(undefined);
     try {
@@ -33,19 +48,23 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
       notify(t(done));
     } catch (err) {
       setFailure(err);
-      if (err instanceof Failure && err.code === "stale") g.reload();
-      if (!(err instanceof Failure && err.field)) setAsking(undefined);
+      if (err instanceof Failure && err.code === "stale") {
+        g.reload();
+      }
+      if (!(err instanceof Failure && hasField(err))) {
+        setAsking(undefined);
+      }
     } finally {
       setBusy(false);
     }
   };
 
-  const act = (action: Action, done: TextKey) =>
-    run(() => must(api.POST(`/api/giveaways/{id}/${action}`, { params: { path: { id: giveaway.id } } })), done);
+  const act = async (action: Action, done: TextKey): Promise<void> =>
+    run(async () => must(api.POST(`/api/giveaways/{id}/${action}`, { params: { path: { id: giveaway.id } } })), done);
 
-  const move = () =>
+  const move = async (): Promise<void> =>
     run(
-      () =>
+      async () =>
         must(api.POST("/api/giveaways/{id}/move", { params: { path: { id: giveaway.id } }, body: { post_link: link } })),
       "details.moved",
     );
@@ -54,7 +73,7 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
   const running = giveaway.can_change && giveaway.status === "active";
   const cancelled = giveaway.can_change && giveaway.status === "cancelled";
   const changeable = running || cancelled;
-  const moveError = asking === "move" && failure instanceof Failure && failure.field ? failure : undefined;
+  const moveError = asking === "move" && failure instanceof Failure && hasField(failure) ? failure : undefined;
 
   return (
     <Section>
@@ -63,11 +82,11 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
         <h1 className="min-w-0 break-words text-xl font-semibold">{giveawayTitle(giveaway, t)}</h1>
         <Pill tone={statusTone(giveaway.status)}>{t(`status.${giveaway.status}`)}</Pill>
       </div>
-      {failure !== undefined && !moveError && <ErrorText error={failure} />}
+      {failure !== undefined && moveError === undefined && <ErrorText error={failure} />}
       {props.role === "read_only" && <ReadOnlyNote />}
       <Card className="divide-y divide-hint/20">
         <Row label={t("details.ends")}>
-          <span className="truncate">{giveaway.ends_at ? formatEnd(giveaway.ends_at) : t("list.noEnd")}</span>
+          <span className="truncate">{giveaway.ends_at !== "" ? formatEnd(giveaway.ends_at) : t("list.noEnd")}</span>
         </Row>
         <Row label={t("details.participants")}>{giveaway.participants}</Row>
         <Row label={t("form.winners")}>{giveaway.winners}</Row>
@@ -81,27 +100,27 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
         </Button>
       )}
       {cancelled && (
-        <Button variant="primary" full busy={busy} onClick={() => act("restore", "details.restored")}>
+        <Button variant="primary" full busy={busy} onClick={() => void act("restore", "details.restored")}>
           {t("details.restore")}
         </Button>
       )}
       <Card className="divide-y divide-hint/20 overflow-hidden">
-        <ActionRow icon={<ExternalLink />} onClick={() => openLink(giveaway.post_link)}>
+        <ActionRow icon={<ExternalLink />} onClick={() => { openLink(giveaway.post_link); }}>
           {t("details.post")}
         </ActionRow>
         {changeable && (
           <>
-            <ActionRow icon={<ChevronRight />} onClick={() => props.onEdit(giveaway)}>
+            <ActionRow icon={<ChevronRight />} onClick={() => { props.onEdit(giveaway); }}>
               {t("details.edit")}
             </ActionRow>
-            <ActionRow onClick={() => setAsking("move")}>{t("details.move")}</ActionRow>
+            <ActionRow onClick={() => { setAsking("move"); }}>{t("details.move")}</ActionRow>
           </>
         )}
-        {running && <ActionRow onClick={() => setAsking("finish-now")}>{t("details.finishNow")}</ActionRow>}
+        {running && <ActionRow onClick={() => { setAsking("finish-now"); }}>{t("details.finishNow")}</ActionRow>}
       </Card>
       {running && (
         <Card className="overflow-hidden">
-          <ActionRow danger onClick={() => setAsking("cancel")}>
+          <ActionRow danger onClick={() => { setAsking("cancel"); }}>
             {t("details.cancelGiveaway")}
           </ActionRow>
         </Card>
@@ -112,8 +131,8 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
         text={t("details.finishText")}
         confirm={t("details.finishNow")}
         busy={busy}
-        onConfirm={() => act("finish-now", "details.finishing")}
-        onClose={() => setAsking(undefined)}
+        onConfirm={() => void act("finish-now", "details.finishing")}
+        onClose={() => { setAsking(undefined); }}
       />
       <Confirm
         open={asking === "cancel"}
@@ -122,17 +141,17 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
         confirm={t("details.cancelGiveaway")}
         danger
         busy={busy}
-        onConfirm={() => act("cancel", "details.cancelled")}
-        onClose={() => setAsking(undefined)}
+        onConfirm={() => void act("cancel", "details.cancelled")}
+        onClose={() => { setAsking(undefined); }}
       />
       <Dialog
         open={asking === "move"}
         title={t("details.moveTitle")}
-        onClose={() => setAsking(undefined)}
+        onClose={() => { setAsking(undefined); }}
         actions={
           <>
-            <Button onClick={() => setAsking(undefined)}>{t("app.cancel")}</Button>
-            <Button variant="primary" onClick={move} busy={busy} disabled={!link}>
+            <Button onClick={() => { setAsking(undefined); }}>{t("app.cancel")}</Button>
+            <Button variant="primary" onClick={() => void move()} busy={busy} disabled={link === ""}>
               {t("details.move")}
             </Button>
           </>
@@ -141,10 +160,10 @@ export default function GiveawayDetails(props: { id: number; role: Me["role"]; o
         <Field
           label={t("form.postLink")}
           value={link}
-          onChange={(e) => setLink(e.target.value)}
+          onChange={(e) => { setLink(e.target.value); }}
           placeholder="https://t.me/channel/124"
           autoFocus
-          error={moveError ? t(`error.${moveError.code}`) : undefined}
+          error={moveError !== undefined ? t(`error.${moveError.code}`) : undefined}
           help={t("details.moveHelp")}
           inputMode="url"
           autoCapitalize="none"

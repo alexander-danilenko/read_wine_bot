@@ -42,5 +42,6 @@ A misconfigured bot must not start. Validate first: `main` checks everything it 
 - Mobile first: one column, full-width primary buttons, touch targets of at least 48 px, inputs with the right `type` and `inputMode`.
 - Accessible: every input has a label, icon-only controls have an `aria-label`, dialogs are labelled by their title.
 - Every text comes from `web/src/locales/{en,uk}.json`; both files have the same keys. API errors show the text for their `code`, next to the form field named in `field`.
+- `web/eslint.config.js` is the TypeScript style guide: typescript-eslint `strictTypeChecked` and `stylisticTypeChecked`, the React and hooks rules, and house rules: no `as` but `as const` (narrow, use `satisfies` or a type guard), no non-null `!`, no `enum`, `import type`, exhaustive `switch`, explicit types on exported functions, strict boolean conditions. Fix findings; an `eslint-disable` names the rule and gives the reason after `--`.
 - The API client is generated from `web/openapi.json` (`npm run gen`); never write request or response types by hand.
 - End times are Kyiv wall-clock strings (`YYYY-MM-DDTHH:MM`) everywhere; never convert them with the phone's time zone.

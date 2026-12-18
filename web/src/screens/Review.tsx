@@ -1,5 +1,5 @@
 import { CircleCheck, CircleHelp, CircleX, ExternalLink, RefreshCw, Send } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Review as ReviewData } from "../api/client";
 import { useT } from "../i18n";
 import { openLink } from "../telegram";
@@ -21,7 +21,7 @@ const marks = {
 
 // ChannelTag is a channel with the winner's subscription mark: a link to it when it has a public
 // username, plain text otherwise. A long title is cut short; the link's tap area is 48 px tall.
-function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscription }) {
+function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscription }): ReactElement {
   const t = useT();
   const state = t(`review.${sub}`);
   const tag = (
@@ -29,14 +29,16 @@ function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscriptio
       {marks[sub]}
       <span className="sr-only">{state}:</span>
       <span className="truncate">{channel.title}</span>
-      {channel.username && <ExternalLink aria-hidden className="size-3.5 shrink-0" />}
+      {channel.username !== "" && <ExternalLink aria-hidden className="size-3.5 shrink-0" />}
     </span>
   );
-  if (!channel.username) return <span className="flex min-h-12 min-w-0 max-w-full items-center">{tag}</span>;
+  if (channel.username === "") {
+    return <span className="flex min-h-12 min-w-0 max-w-full items-center">{tag}</span>;
+  }
   return (
     <button
       type="button"
-      onClick={() => openLink(`https://t.me/${channel.username}`)}
+      onClick={() => { openLink(`https://t.me/${channel.username}`); }}
       aria-label={`${state}: ${t("review.openChannel", { name: channel.title })}`}
       className="flex min-h-12 min-w-0 max-w-full items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
     >
@@ -45,14 +47,21 @@ function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscriptio
   );
 }
 
+// name is the winner's full name, else their @username, else their Telegram ID.
 function name(w: Winner): string {
-  return [w.first_name, w.last_name].filter(Boolean).join(" ") || (w.username ? `@${w.username}` : String(w.user_id));
+  const full = [w.first_name, w.last_name].filter((part) => part !== "").join(" ");
+  if (full !== "") {
+    return full;
+  }
+  return w.username !== "" ? `@${w.username}` : String(w.user_id);
 }
 
 // ChannelTags lists every channel of the review, the giveaway's own first, each with the
 // winner's subscription mark.
-function ChannelTags({ w, channels }: { w: Winner; channels: ReviewChannel[] }) {
-  if (channels.length === 0) return null;
+function ChannelTags({ w, channels }: { w: Winner; channels: ReviewChannel[] }): ReactElement | null {
+  if (channels.length === 0) {
+    return null;
+  }
   return (
     <div className="flex flex-wrap gap-x-2">
       {channels.map((c, i) => (
@@ -64,26 +73,32 @@ function ChannelTags({ w, channels }: { w: Winner; channels: ReviewChannel[] }) 
 
 // Review is the results review: reroll winners, then publish or close. Publish and close
 // cannot be undone, so each asks first; a review someone else changed reloads.
-export default function Review({ id, onClosed }: { id: number; onClosed: () => void }) {
+export default function Review({ id, onClosed }: { id: number; onClosed: () => void }): ReactElement {
   const t = useT();
   const notify = useNotify();
-  const review = useLoad(() => must(api.GET("/api/reviews/{id}", { params: { path: { id } } })), [id]);
+  const review = useLoad(useCallback(async () => must(api.GET("/api/reviews/{id}", { params: { path: { id } } })), [id]));
   const [asking, setAsking] = useState<"publish" | "skip">();
   const [busy, setBusy] = useState<number | "close" | "send">();
   const [failure, setFailure] = useState<unknown>();
   // rerolling is the winner a reroll asks about: a reroll cannot be undone.
   const [rerolling, setRerolling] = useState<Winner>();
 
-  if (review.loading && !review.data) return <Loading />;
-  if (!review.data) return <ErrorText error={review.error} onRetry={review.reload} />;
+  if (review.loading && review.data === undefined) {
+    return <Loading />;
+  }
+  if (review.data === undefined) {
+    return <ErrorText error={review.error} onRetry={review.reload} />;
+  }
   const data = review.data;
 
-  const failed = (err: unknown) => {
+  const failed = (err: unknown): void => {
     setFailure(err);
-    if (err instanceof Failure && err.code === "stale") review.reload();
+    if (err instanceof Failure && err.code === "stale") {
+      review.reload();
+    }
   };
 
-  const reroll = async (w: Winner) => {
+  const reroll = async (w: Winner): Promise<void> => {
     setBusy(w.user_id);
     setFailure(undefined);
     try {
@@ -98,7 +113,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
   };
 
   // sendWinners has the bot message the current winners to the admin, to forward to partners.
-  const sendWinners = async () => {
+  const sendWinners = async (): Promise<void> => {
     setBusy("send");
     setFailure(undefined);
     try {
@@ -111,7 +126,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
     }
   };
 
-  const close = async (action: "publish" | "skip") => {
+  const close = async (action: "publish" | "skip"): Promise<void> => {
     setBusy("close");
     setFailure(undefined);
     try {
@@ -148,7 +163,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
                 {data.can_act && (
                   <button
                     type="button"
-                    onClick={() => setRerolling(w)}
+                    onClick={() => { setRerolling(w); }}
                     disabled={busy !== undefined}
                     aria-label={t("review.rerollLabel", { name: name(w) })}
                     className="flex size-12 shrink-0 items-center justify-center rounded-xl text-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
@@ -162,22 +177,22 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
         )}
       </Card>
       <Card className="divide-y divide-hint/20 overflow-hidden">
-        <ActionRow icon={<ExternalLink />} onClick={() => openLink(data.giveaway.post_link)}>
+        <ActionRow icon={<ExternalLink />} onClick={() => { openLink(data.giveaway.post_link); }}>
           {t("details.post")}
         </ActionRow>
         {data.winners.length > 0 && (
-          <ActionRow icon={<Send />} onClick={sendWinners} busy={busy === "send"} disabled={busy !== undefined}>
+          <ActionRow icon={<Send />} onClick={() => void sendWinners()} busy={busy === "send"} disabled={busy !== undefined}>
             {t("review.sendWinners")}
           </ActionRow>
         )}
       </Card>
       {data.can_act && (
         <>
-          <Button variant="primary" full onClick={() => setAsking("publish")} disabled={busy !== undefined}>
+          <Button variant="primary" full onClick={() => { setAsking("publish"); }} disabled={busy !== undefined}>
             {t("review.publish")}
           </Button>
           <Card className="overflow-hidden">
-            <ActionRow danger onClick={() => setAsking("skip")} disabled={busy !== undefined}>
+            <ActionRow danger onClick={() => { setAsking("skip"); }} disabled={busy !== undefined}>
               {t("review.skip")}
             </ActionRow>
           </Card>
@@ -185,12 +200,16 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
       )}
       <Confirm
         open={rerolling !== undefined}
-        title={rerolling ? t("review.rerollTitle", { name: name(rerolling) }) : ""}
+        title={rerolling !== undefined ? t("review.rerollTitle", { name: name(rerolling) }) : ""}
         text={t("review.rerollText")}
         confirm={t("review.reroll")}
         busy={rerolling !== undefined && busy === rerolling.user_id}
-        onConfirm={() => rerolling && reroll(rerolling)}
-        onClose={() => setRerolling(undefined)}
+        onConfirm={() => {
+          if (rerolling !== undefined) {
+            void reroll(rerolling);
+          }
+        }}
+        onClose={() => { setRerolling(undefined); }}
       />
       <Confirm
         open={asking === "publish"}
@@ -198,8 +217,8 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
         text={t("review.publishText")}
         confirm={t("review.publish")}
         busy={busy === "close"}
-        onConfirm={() => close("publish")}
-        onClose={() => setAsking(undefined)}
+        onConfirm={() => void close("publish")}
+        onClose={() => { setAsking(undefined); }}
       />
       <Confirm
         open={asking === "skip"}
@@ -208,8 +227,8 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
         confirm={t("review.skip")}
         danger
         busy={busy === "close"}
-        onConfirm={() => close("skip")}
-        onClose={() => setAsking(undefined)}
+        onConfirm={() => void close("skip")}
+        onClose={() => { setAsking(undefined); }}
       />
     </Section>
   );

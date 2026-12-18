@@ -17,5 +17,10 @@ export function defaultEnd(now = new Date()): string {
 // formatEnd shows "2026-12-01T20:00" as "01.12.2026 20:00".
 export function formatEnd(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(value);
-  return m ? `${m[3]}.${m[2]}.${m[1]} ${m[4]}` : value;
+  if (m === null) {
+    return value;
+  }
+  // The regexp guarantees every group; the defaults only satisfy the type.
+  const [, year = "", month = "", day = "", time = ""] = m;
+  return `${day}.${month}.${year} ${time}`;
 }

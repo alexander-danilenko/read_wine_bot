@@ -15,22 +15,25 @@ type RGB = [number, number, number];
 // rgb parses #rgb or #rrggbb, the format Telegram sends.
 function rgb(hex: string): RGB {
   const h = hex.replace("#", "");
-  const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as RGB;
+  const full = h.length === 3 ? h.replace(/./g, "$&$&") : h;
+  const channel = (i: number): number => parseInt(full.slice(i, i + 2), 16);
+  return [channel(0), channel(2), channel(4)];
 }
 
-function luminance(c: RGB): number {
-  const [r, g, b] = c.map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as RGB;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function linear(v: number): number {
+  const s = v / 255;
+  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance([r, g, b]: RGB): number {
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 // contrast is the WCAG contrast ratio of two colors.
 function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(rgb(a)), luminance(rgb(b))].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
+  const la = luminance(rgb(a));
+  const lb = luminance(rgb(b));
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
 // readable returns color, moved toward black on light backgrounds or toward white on dark ones
@@ -38,8 +41,9 @@ function contrast(a: string, b: string): number {
 function readable(color: string, bgs: string[]): string {
   const to = luminance(rgb(bgs[0] ?? "#fff")) > 0.5 ? 0 : 255;
   const from = rgb(color);
+  const fails = (candidate: string): boolean => bgs.some((bg) => contrast(candidate, bg) < textContrast);
   let c = color;
-  for (let t = 0.1; t <= 1 && bgs.some((bg) => contrast(c, bg) < textContrast); t += 0.1) {
+  for (let t = 0.1; t <= 1 && fails(c); t += 0.1) {
     c = `#${from.map((v) => Math.round(v + (to - v) * t).toString(16).padStart(2, "0")).join("")}`;
   }
   return c;
@@ -47,7 +51,9 @@ function readable(color: string, bgs: string[]): string {
 
 // label returns text if it reads on bg, else black or white, whichever reads better.
 function label(text: string | undefined, bg: string): string {
-  if (text && contrast(text, bg) >= textContrast) return text;
+  if (text !== undefined && text !== "" && contrast(text, bg) >= textContrast) {
+    return text;
+  }
   return contrast("#000000", bg) > contrast("#ffffff", bg) ? "#000000" : "#ffffff";
 }
 

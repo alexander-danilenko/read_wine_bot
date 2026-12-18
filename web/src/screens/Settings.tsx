@@ -1,8 +1,8 @@
 import { Eye, Handshake, Languages, Megaphone } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { api, must, type Channel, type ChannelLists, type Me } from "../api/client";
 import { useT, type Lang } from "../i18n";
-import { Button, ChannelRow, ErrorText, Loading, PartnerLink, Section, TitledCard, useLoad } from "../ui";
+import { Button, ChannelRow, ErrorText, Loading, PartnerLink, Section, TitledCard, useLoad, type Loaded } from "../ui";
 
 // Each language is shown in its own name, so every user finds theirs.
 const languages: { code: Lang; label: string }[] = [
@@ -12,13 +12,15 @@ const languages: { code: Lang; label: string }[] = [
 
 // LanguagePicker saves the language the bot and the app use, and hands the answer, the caller
 // in the new language, to onMe, so the app redraws without loading again.
-function LanguagePicker({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
+function LanguagePicker({ me, onMe }: { me: Me; onMe: (me: Me) => void }): ReactElement {
   const t = useT();
   const [saving, setSaving] = useState<Lang>();
   const [error, setError] = useState<unknown>();
 
-  const pick = async (code: Lang) => {
-    if (code === me.language || saving) return;
+  const pick = async (code: Lang): Promise<void> => {
+    if (code === me.language || saving !== undefined) {
+      return;
+    }
     setSaving(code);
     setError(undefined);
     try {
@@ -43,7 +45,7 @@ function LanguagePicker({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
               variant={selected ? "primary" : "outline"}
               busy={saving === code}
               disabled={saving !== undefined && saving !== code}
-              onClick={() => pick(code)}
+              onClick={() => void pick(code)}
             >
               {label}
             </Button>
@@ -70,15 +72,18 @@ function ChannelCard({
   title: string;
   hint?: string;
   empty: string;
-  list: ReturnType<typeof useLoad<ChannelLists>>;
+  list: Loaded<ChannelLists>;
   pick: (lists: ChannelLists) => Channel[];
   action?: ReactNode;
-}) {
-  let body;
-  if (list.loading && !list.data) body = <Loading />;
-  else if (list.error || !list.data) body = <ErrorText error={list.error} onRetry={list.reload} />;
-  else if (pick(list.data).length === 0) body = <p className="text-hint">{empty}</p>;
-  else {
+}): ReactElement {
+  let body: ReactNode;
+  if (list.loading && list.data === undefined) {
+    body = <Loading />;
+  } else if (list.error !== undefined || list.data === undefined) {
+    body = <ErrorText error={list.error} onRetry={list.reload} />;
+  } else if (pick(list.data).length === 0) {
+    body = <p className="text-hint">{empty}</p>;
+  } else {
     body = (
       <ul className="-mx-4 divide-y divide-hint/20">
         {pick(list.data).map((c) => (
@@ -92,7 +97,7 @@ function ChannelCard({
 
   return (
     <TitledCard icon={icon} title={title}>
-      {hint && <p className="-mt-2 text-sm text-hint">{hint}</p>}
+      {hint !== undefined && <p className="-mt-2 text-sm text-hint">{hint}</p>}
       {body}
       {action}
     </TitledCard>
@@ -101,9 +106,21 @@ function ChannelCard({
 
 // Settings shows the language picker, the primary channel, and the partner channels with the
 // partner link to copy and a way to see the partner screen.
-export default function Settings({ me, onMe, onPartner }: { me: Me; onMe: (me: Me) => void; onPartner: () => void }) {
+async function loadChannels(): Promise<ChannelLists> {
+  return must(api.GET("/api/channels"));
+}
+
+export default function Settings({
+  me,
+  onMe,
+  onPartner,
+}: {
+  me: Me;
+  onMe: (me: Me) => void;
+  onPartner: () => void;
+}): ReactElement {
   const t = useT();
-  const channels = useLoad(() => must(api.GET("/api/channels")), []);
+  const channels = useLoad(loadChannels);
   return (
     <Section>
       <h1 className="truncate text-3xl font-bold">{t("settings.title")}</h1>

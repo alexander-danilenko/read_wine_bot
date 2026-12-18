@@ -1,13 +1,15 @@
 import { ChevronRight, Copy, Gift, Settings } from "lucide-react";
 import {
   createContext,
-  useContext,
+  use,
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { Failure, type Channel, type Giveaway } from "./api/client";
@@ -16,11 +18,11 @@ import { openLink } from "./telegram";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function Spinner({ className = "size-5" }: { className?: string }) {
+function Spinner({ className = "size-5" }: { className?: string }): ReactElement {
   return <span aria-hidden className={`${className} animate-spin rounded-full border-2 border-current border-t-transparent`} />;
 }
 
-export function Loading() {
+export function Loading(): ReactElement {
   const t = useT();
   return (
     <div role="status" className="flex justify-center py-12 text-accent">
@@ -41,19 +43,23 @@ const variants = {
 // Button is at least 48 px high, the touch target size Material and Apple recommend.
 export function Button({
   variant = "text",
-  busy,
-  full,
+  busy = false,
+  full = false,
   className = "",
   children,
-  disabled,
+  disabled = false,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants; busy?: boolean; full?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: keyof typeof variants;
+  busy?: boolean | undefined;
+  full?: boolean;
+}): ReactElement {
   return (
     <button
       type="button"
       {...rest}
       disabled={disabled || busy}
-      aria-busy={busy || undefined}
+      aria-busy={busy ? true : undefined}
       className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 font-medium disabled:opacity-50 ${focus} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
     >
       {busy && <Spinner />}
@@ -63,24 +69,41 @@ export function Button({
 }
 
 // pagerSlots lists what Pager shows between its arrows. Every page is shown up to four pages;
-// past that, the first, the last and the current page, with "gap" for the pages left out. With
-// 48 px buttons and narrow gaps the bar stays within 328 px, a 360 px phone less its margins.
-export function pagerSlots(page: number, pages: number): (number | "gap")[] {
-  if (pages <= 4) return Array.from({ length: pages }, (_, i) => i + 1);
-  if (page <= 3) return [1, 2, 3, "gap", pages];
-  if (page >= pages - 2) return [1, "gap", pages - 2, pages - 1, pages];
-  return [1, "gap", page, "gap", pages];
+// past that, the first, the last and the current page, with a gap before or after the current
+// page for the pages left out. Each gap has its own name, so it is a stable key. With 48 px
+// buttons and narrow gaps the bar stays within 328 px, a 360 px phone less its margins.
+export function pagerSlots(page: number, pages: number): (number | "gap-before" | "gap-after")[] {
+  if (pages <= 4) {
+    return Array.from({ length: pages }, (_, i) => i + 1);
+  }
+  if (page <= 3) {
+    return [1, 2, 3, "gap-after", pages];
+  }
+  if (page >= pages - 2) {
+    return [1, "gap-before", pages - 2, pages - 1, pages];
+  }
+  return [1, "gap-before", page, "gap-after", pages];
 }
 
 // Pager moves between the pages of a list. It shows nothing for a single page.
-export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
+export function Pager({
+  page,
+  pages,
+  onPage,
+}: {
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+}): ReactElement | null {
   const t = useT();
-  if (pages <= 1) return null;
+  if (pages <= 1) {
+    return null;
+  }
 
   const cell = `inline-flex size-12 items-center justify-center rounded-xl ${focus}`;
-  const arrow = (to: number, label: string, glyph: string) => (
+  const arrow = (to: number, label: string, glyph: string): ReactElement => (
     <li>
-      <button type="button" className={`${cell} text-accent disabled:opacity-30`} disabled={to < 1 || to > pages} aria-label={label} onClick={() => onPage(to)}>
+      <button type="button" className={`${cell} text-accent disabled:opacity-30`} disabled={to < 1 || to > pages} aria-label={label} onClick={() => { onPage(to); }}>
         <span aria-hidden>{glyph}</span>
       </button>
     </li>
@@ -90,9 +113,9 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
     <nav aria-label={t("list.pages")}>
       <ul className="flex items-center justify-center">
         {arrow(page - 1, t("list.prev"), "‹")}
-        {pagerSlots(page, pages).map((slot, i) =>
-          slot === "gap" ? (
-            <li key={`gap-${i}`} aria-hidden className="inline-flex h-12 w-6 items-center justify-center text-hint">
+        {pagerSlots(page, pages).map((slot) =>
+          typeof slot === "string" ? (
+            <li key={slot} aria-hidden className="inline-flex h-12 w-6 items-center justify-center text-hint">
               …
             </li>
           ) : (
@@ -102,7 +125,7 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
                 className={`${cell} ${slot === page ? "bg-accent font-medium text-on-accent" : "text-accent"}`}
                 aria-current={slot === page ? "page" : undefined}
                 aria-label={t("list.page", { n: slot })}
-                onClick={() => onPage(slot)}
+                onClick={() => { onPage(slot); }}
               >
                 {slot}
               </button>
@@ -116,13 +139,13 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
 }
 
 // ErrorText shows the text for a failed call, with a retry when given.
-export function ErrorText({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorText({ error, onRetry }: { error: unknown; onRetry?: () => void }): ReactElement {
   const t = useT();
   const code = error instanceof Failure ? error.code : "internal";
   return (
     <div role="alert" className="flex items-center gap-3 rounded-xl border border-danger px-4 py-2 text-danger">
       <span className="flex-1 py-2">{t(`error.${code}`)}</span>
-      {onRetry && (
+      {onRetry !== undefined && (
         <Button variant="danger-text" onClick={onRetry}>
           {t("app.retry")}
         </Button>
@@ -142,24 +165,29 @@ export function Field({
   help,
   error,
   ...input
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; help?: string; error?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  help?: string;
+  error?: string | undefined;
+}): ReactElement {
   const id = useId();
-  const note = error ?? help;
+  const invalid = error !== undefined && error !== "";
+  const note = error ?? help ?? "";
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
-        {input.required && <span aria-hidden> *</span>}
+        {input.required === true && <span aria-hidden> *</span>}
       </label>
       <input
         id={id}
         {...input}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={note ? `${id}-note` : undefined}
-        className={`${inputClass(!!error)} w-full`}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={note !== "" ? `${id}-note` : undefined}
+        className={`${inputClass(invalid)} w-full`}
       />
-      {note && (
-        <p id={`${id}-note`} className={`text-sm ${error ? "text-danger" : "text-hint"}`}>
+      {note !== "" && (
+        <p id={`${id}-note`} className={`text-sm ${invalid ? "text-danger" : "text-hint"}`}>
           {note}
         </p>
       )}
@@ -168,14 +196,27 @@ export function Field({
 }
 
 // Dialog is a modal on the native <dialog>, which traps focus and closes on Escape.
-export function Dialog(props: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions: ReactNode }) {
+export function Dialog(props: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  actions: ReactNode;
+}): ReactElement {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
   useEffect(() => {
     const d = ref.current;
-    if (props.open && !d?.open) d?.showModal();
-    if (!props.open && d?.open) d.close();
+    if (d === null) {
+      return;
+    }
+    if (props.open && !d.open) {
+      d.showModal();
+    }
+    if (!props.open && d.open) {
+      d.close();
+    }
   }, [props.open]);
 
   return (
@@ -183,7 +224,11 @@ export function Dialog(props: { open: boolean; title: string; onClose: () => voi
       ref={ref}
       aria-labelledby={titleId}
       onClose={props.onClose}
-      onClick={(e) => e.target === ref.current && props.onClose()} // a tap on the backdrop
+      onClick={(e) => {
+        if (e.target === ref.current) {
+          props.onClose(); // a tap on the backdrop
+        }
+      }}
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-card p-0 text-fg backdrop:bg-black/50"
     >
       <div className="flex flex-col gap-4 p-5">
@@ -204,10 +249,10 @@ export function Confirm(props: {
   text: string;
   confirm: string;
   danger?: boolean;
-  busy?: boolean;
+  busy?: boolean | undefined;
   onConfirm: () => void;
   onClose: () => void;
-}) {
+}): ReactElement {
   const t = useT();
   return (
     <Dialog
@@ -217,7 +262,7 @@ export function Confirm(props: {
       actions={
         <>
           <Button onClick={props.onClose}>{t("app.cancel")}</Button>
-          <Button variant={props.danger ? "danger" : "primary"} busy={props.busy} onClick={props.onConfirm}>
+          <Button variant={props.danger === true ? "danger" : "primary"} busy={props.busy} onClick={props.onConfirm}>
             {props.confirm}
           </Button>
         </>
@@ -231,7 +276,7 @@ export function Confirm(props: {
 const tones = { ok: "text-ok", warn: "text-warn", info: "text-accent", neutral: "text-hint", danger: "text-danger" };
 
 // Pill is a short outlined label, such as a status. Its text says it all; color only helps.
-export function Pill({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
+export function Pill({ tone, children }: { tone: keyof typeof tones; children: ReactNode }): ReactElement {
   return <span className={`shrink-0 rounded-full border border-current px-2.5 py-0.5 text-sm ${tones[tone]}`}>{children}</span>;
 }
 
@@ -244,46 +289,55 @@ export function statusTone(status: Giveaway["status"]): keyof typeof tones {
       return "warn";
     case "cancelled":
       return "neutral";
-    default:
+    case "due":
+    case "finished":
       return "info";
   }
 }
 
 // Avatar is the channel photo in a circle, or the title's first letter when there is no photo.
 // It is decorative: the title next to it names the channel.
-export function Avatar({ channel, size = "size-10" }: { channel?: Channel; size?: string }) {
+export function Avatar({ channel, size = "size-10" }: { channel?: Channel | undefined; size?: string }): ReactElement {
   const [broken, setBroken] = useState(false);
-  if (channel?.photo && !broken) {
+  if (channel !== undefined && channel.photo !== "" && !broken) {
     return (
       <img
         src={channel.photo}
         alt=""
         loading="lazy"
-        onError={() => setBroken(true)}
+        onError={() => { setBroken(true); }}
         className={`${size} shrink-0 rounded-full object-cover`}
       />
     );
   }
   return (
     <span aria-hidden className={`${size} flex shrink-0 items-center justify-center rounded-full bg-accent font-medium text-on-accent`}>
-      {[...(channel?.title ?? "")][0] ?? "#"}
+      {firstLetter(channel?.title ?? "")}
     </span>
   );
 }
 
+// firstLetter is the first code point of title, so an emoji stays whole; "#" for an empty title.
+function firstLetter(title: string): string {
+  const first = title.codePointAt(0);
+  return first === undefined ? "#" : String.fromCodePoint(first);
+}
+
 // ChannelRow is one channel: a link to it when it has a public username, plain text otherwise.
-export function ChannelRow({ channel }: { channel: Channel }) {
+export function ChannelRow({ channel }: { channel: Channel }): ReactElement {
   const content = (
     <>
       <Avatar channel={channel} />
       <span className="min-w-0 flex-1 truncate">{channel.title}</span>
     </>
   );
-  if (!channel.username) return <div className="flex min-h-14 items-center gap-3 px-4 py-2">{content}</div>;
+  if (channel.username === "") {
+    return <div className="flex min-h-14 items-center gap-3 px-4 py-2">{content}</div>;
+  }
   return (
     <button
       type="button"
-      onClick={() => openLink(`https://t.me/${channel.username}`)}
+      onClick={() => { openLink(`https://t.me/${channel.username}`); }}
       className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >
       {content}
@@ -293,20 +347,31 @@ export function ChannelRow({ channel }: { channel: Channel }) {
 }
 
 // ReadOnlyNote tells a read-only admin why no control changes anything.
-export function ReadOnlyNote() {
+export function ReadOnlyNote(): ReactElement {
   const t = useT();
   return <p className="rounded-xl border border-hint/30 px-4 py-3 text-sm text-hint">{t("error.read_only")}</p>;
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+// Card is a rounded surface that groups related rows.
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }): ReactElement {
   return <div className={`rounded-2xl bg-card ${className}`}>{children}</div>;
 }
 
 // Row is one line of a grouped card, iOS Settings style: the label on the left, the value or
 // control on the right. With htmlFor the label is a <label>, so a tap on it focuses the control.
 // A wrapping row moves its controls under the label when both do not fit on one line.
-export function Row({ label, htmlFor, wrap, children }: { label: ReactNode; htmlFor?: string; wrap?: boolean; children: ReactNode }) {
-  const Label = htmlFor ? "label" : "span";
+export function Row({
+  label,
+  htmlFor,
+  wrap = false,
+  children,
+}: {
+  label: ReactNode;
+  htmlFor?: string | undefined;
+  wrap?: boolean | undefined;
+  children: ReactNode;
+}): ReactElement {
+  const Label = htmlFor !== undefined && htmlFor !== "" ? "label" : "span";
   return (
     <div className={`flex min-h-12 items-center gap-x-3 px-4 ${wrap ? "flex-wrap gap-y-3 py-3" : "py-2"}`}>
       <Label htmlFor={htmlFor} className="shrink-0">
@@ -321,33 +386,37 @@ export function Row({ label, htmlFor, wrap, children }: { label: ReactNode; html
 // centered in red, as iOS sets apart a destructive action.
 export function ActionRow({
   icon,
-  danger,
-  busy,
-  disabled,
+  danger = false,
+  busy = false,
+  disabled = false,
   children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode; danger?: boolean; busy?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: ReactNode;
+  danger?: boolean;
+  busy?: boolean | undefined;
+}): ReactElement {
   return (
     <button
       type="button"
       {...rest}
       disabled={disabled || busy}
-      aria-busy={busy || undefined}
+      aria-busy={busy ? true : undefined}
       className={`flex min-h-12 w-full items-center gap-3 px-4 text-left disabled:opacity-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
         danger ? "justify-center text-danger" : "justify-between text-accent"
       }`}
     >
       {children}
-      {busy ? <Spinner /> : icon && <span aria-hidden className="text-hint [&>svg]:size-5">{icon}</span>}
+      {busy ? <Spinner /> : icon !== undefined && <span aria-hidden className="text-hint [&>svg]:size-5">{icon}</span>}
     </button>
   );
 }
 
 // SectionTitle is the small caption over a group of cards, as iOS grouped lists label theirs.
-export function SectionTitle({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+export function SectionTitle({ icon, children }: { icon?: ReactNode; children: ReactNode }): ReactElement {
   return (
     <h2 className="flex items-center gap-2 px-4 text-sm font-medium text-hint uppercase">
-      {icon && (
+      {icon !== undefined && (
         <span aria-hidden className="text-accent [&>svg]:size-4">
           {icon}
         </span>
@@ -358,7 +427,7 @@ export function SectionTitle({ icon, children }: { icon?: ReactNode; children: R
 }
 
 // TitledCard is a card under its section caption, with an icon that marks what it is about.
-export function TitledCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+export function TitledCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }): ReactElement {
   return (
     <section className="flex flex-col gap-2">
       <SectionTitle icon={icon}>{title}</SectionTitle>
@@ -367,48 +436,91 @@ export function TitledCard({ icon, title, children }: { icon: ReactNode; title: 
   );
 }
 
-export function Section({ children }: { children: ReactNode }) {
+// Section stacks the cards of one screen.
+export function Section({ children }: { children: ReactNode }): ReactElement {
   return <div className="flex flex-col gap-4">{children}</div>;
 }
 
-export function Title({ children }: { children: ReactNode }) {
+// Title is the heading of a screen.
+export function Title({ children }: { children: ReactNode }): ReactElement {
   return <h1 className="truncate text-xl font-semibold">{children}</h1>;
 }
 
-// useLoad runs load and keeps its state; reload runs it again.
-export function useLoad<D>(load: () => Promise<D>, deps: unknown[]) {
-  const [state, setState] = useState<{ data?: D; error?: unknown; loading: boolean }>({ loading: true });
+// Loaded is what useLoad returns: the last result, whether a newer one is on its way, and the
+// ways to load again or replace the data.
+export interface Loaded<D> {
+  data?: D | undefined;
+  error?: unknown;
+  loading: boolean;
+  reload: () => void;
+  set: (data: D) => void;
+}
+
+// useLoad runs load and keeps its result; reload runs it again. load must be stable between
+// renders (wrap it in useCallback): a new load function starts a new load. While a load runs,
+// the previous result stays, so a screen can keep showing it.
+export function useLoad<D>(load: () => Promise<D>): Loaded<D> {
   const [round, setRound] = useState(0);
+  // The result remembers which load and round produced it; any other pair means one is running.
+  const [result, setResult] = useState<{ load: () => Promise<D>; round: number; data?: D; error?: unknown }>();
 
   useEffect(() => {
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
     load().then(
-      (data) => live && setState({ data, loading: false }),
-      (error: unknown) => live && setState({ error, loading: false }),
+      (data) => {
+        if (live) {
+          setResult({ load, round, data });
+        }
+      },
+      (error: unknown) => {
+        if (live) {
+          setResult({ load, round, error });
+        }
+      },
     );
     return () => {
       live = false;
     };
-  }, [...deps, round]);
+  }, [load, round]);
 
-  return { ...state, reload: () => setRound((r) => r + 1), set: (data: D) => setState({ data, loading: false }) };
+  const reload = useCallback(() => {
+    setRound((r) => r + 1);
+  }, []);
+  const set = useCallback(
+    (data: D) => {
+      setResult({ load, round, data });
+    },
+    [load, round],
+  );
+
+  return {
+    data: result?.data,
+    error: result?.error,
+    loading: result?.load !== load || result.round !== round,
+    reload,
+    set,
+  };
 }
 
 // Notify shows a short message at the bottom of the screen.
-export const NotifyContext = createContext<(message: string) => void>(() => {});
+export const NotifyContext = createContext<(message: string) => void>(() => undefined);
 
-export function useNotify() {
-  return useContext(NotifyContext);
+// useNotify returns the function that shows a short message.
+export function useNotify(): (message: string) => void {
+  return use(NotifyContext);
 }
 
 // Toast shows message for 4 seconds. The live region stays in the page, so screen readers
 // announce each new message. It sits above the tab bar.
-export function Toast({ message, onDone }: { message?: string; onDone: () => void }) {
+export function Toast({ message, onDone }: { message?: string | undefined; onDone: () => void }): ReactElement {
   useEffect(() => {
-    if (message === undefined) return;
+    if (message === undefined) {
+      return;
+    }
     const timer = setTimeout(onDone, 4000);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [message, onDone]);
 
   return (
@@ -423,7 +535,7 @@ export type Tab = "giveaways" | "settings";
 
 // TabBar switches between the app's two sections, iOS style: an icon over a one-word label,
 // the current section in the accent color.
-export function TabBar({ current, onTab }: { current: Tab; onTab: (tab: Tab) => void }) {
+export function TabBar({ current, onTab }: { current: Tab; onTab: (tab: Tab) => void }): ReactElement {
   const t = useT();
   const tabs = [
     { tab: "giveaways", label: t("nav.giveaways"), Icon: Gift },
@@ -440,7 +552,7 @@ export function TabBar({ current, onTab }: { current: Tab; onTab: (tab: Tab) => 
             key={tab}
             type="button"
             aria-current={current === tab ? "page" : undefined}
-            onClick={() => onTab(tab)}
+            onClick={() => { onTab(tab); }}
             className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${focus} ${
               current === tab ? "text-accent" : "text-hint"
             }`}
@@ -456,12 +568,12 @@ export function TabBar({ current, onTab }: { current: Tab; onTab: (tab: Tab) => 
 
 // PartnerLink copies the partner link. Where the browser refuses the copy, the link shows in a
 // read-only field for the user to copy by hand.
-export function PartnerLink({ link }: { link: string }) {
+export function PartnerLink({ link }: { link: string }): ReactElement {
   const t = useT();
   const notify = useNotify();
   const [manual, setManual] = useState(false);
 
-  const copy = async () => {
+  const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(link);
       notify(t("partner.copied"));
@@ -472,7 +584,7 @@ export function PartnerLink({ link }: { link: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="outline" full onClick={copy}>
+      <Button variant="outline" full onClick={() => void copy()}>
         <Copy aria-hidden className="size-5" />
         {t("partner.copy")}
       </Button>
@@ -483,7 +595,7 @@ export function PartnerLink({ link }: { link: string }) {
             readOnly
             value={link}
             aria-label={t("partner.copyLabel")}
-            onFocus={(e) => e.currentTarget.select()}
+            onFocus={(e) => { e.currentTarget.select(); }}
             className={`${inputClass(false)} w-full`}
           />
         </label>
