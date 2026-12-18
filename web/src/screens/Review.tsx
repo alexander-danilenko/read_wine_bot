@@ -19,24 +19,27 @@ const marks = {
   unknown: <CircleHelp aria-hidden className="size-4 shrink-0 text-hint" />,
 };
 
-// WinnerLink is the winner's name. With a username it opens their Telegram profile, and the
-// @username and the trailing icon, not color, say it is tappable; the tap area is 44 px tall.
+// WinnerLink is the winner's name, wrapped rather than cut, with the @username on its own line
+// below. With a username it opens their Telegram profile; the @username and the trailing icon,
+// not color, say it is tappable, and the tap area is at least 44 px tall.
 function WinnerLink({ w }: { w: Winner }): ReactElement {
   const t = useT();
   const name = winnerName(w);
   if (w.username === "") {
-    return <p className="truncate">{name}</p>;
+    return <p className="py-2.5 break-words">{name}</p>;
   }
   return (
     <button
       type="button"
       onClick={() => { openLink(`https://t.me/${w.username}`); }}
       aria-label={t("details.openWinner", { name })}
-      className="flex min-h-11 max-w-full items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
+      className="flex min-h-11 w-full items-center gap-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <span className="truncate">{name}</span>
-      {name !== `@${w.username}` && <span className="truncate text-sm text-hint">@{w.username}</span>}
-      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-hint" />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words">{name}</span>
+        {name !== `@${w.username}` && <span className="block text-sm break-all text-hint">@{w.username}</span>}
+      </span>
+      <ExternalLink aria-hidden className="size-4 shrink-0 text-hint" />
     </button>
   );
 }

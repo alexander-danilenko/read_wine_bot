@@ -442,8 +442,10 @@ export function WinnerRow({ w }: { w: WinnerName }): ReactElement {
         {w.place}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate">{name}</span>
-        {w.username !== "" && <span className="block truncate text-sm text-hint">@{w.username}</span>}
+        <span className="block break-words">{name}</span>
+        {w.username !== "" && name !== `@${w.username}` && (
+          <span className="block text-sm break-all text-hint">@{w.username}</span>
+        )}
       </span>
     </>
   );
