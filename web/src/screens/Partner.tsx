@@ -1,24 +1,16 @@
-import { CircleX, Handshake, RefreshCw, TriangleAlert, UserPlus } from "lucide-react";
+import { CircleX, Handshake, RefreshCw, UserPlus } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { api, must, type Channel, type ChannelLists, type Me } from "../api/client";
-import { isTextKey, useT, type T } from "../i18n";
+import { isTextKey, type T } from "../i18n";
 import { openLink } from "../telegram";
-import { Button, Card, ChannelRow, ErrorText, Loading, Section, Title, TitledCard, useLoad } from "../ui";
+import { Button, Card, ChannelRow, ErrorText, Loading, Section, Title, TitledCard, Warning } from "../components";
+import { useLoad, useT } from "../hooks";
 
 // rightLabel is Telegram's own name of an admin right, or the API's name for a right this app
 // does not know yet.
 function rightLabel(t: T, right: string): string {
   const key = `right.${right}`;
   return isTextKey(key) ? t(key) : right;
-}
-
-function Warning({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <div className="flex gap-2 px-4 pb-3 text-sm text-warn">
-      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <div>{children}</div>
-    </div>
-  );
 }
 
 // RightsWarning asks the partner to remove the rights the bot has beyond Manage chat. Null means

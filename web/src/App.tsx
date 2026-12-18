@@ -8,8 +8,8 @@ import Partner from "./screens/Partner";
 import Review from "./screens/Review";
 import Settings from "./screens/Settings";
 import { webApp } from "./telegram";
-import { applyTheme } from "./theme";
-import { Confirm, ErrorText, Loading, NotifyContext, TabBar, Toast, useLoad, type Tab } from "./ui";
+import { Confirm, ErrorText, Loading, type Tab, TabBar, Toast } from "./components";
+import { NotifyContext, useBackButton, useLoad, useTelegramTheme } from "./hooks";
 
 // ListAt is a place in the giveaway list: the tab (0 Running, 1 Archive) and its page.
 interface ListAt { tab: number; page: number }
@@ -134,21 +134,6 @@ function isField(target: EventTarget): boolean {
   return target instanceof HTMLElement && target.matches("input:not([readonly]), select, textarea");
 }
 
-// useTelegramTheme repaints the page when the user switches Telegram's theme or dark mode.
-function useTelegramTheme(): void {
-  useEffect(() => {
-    if (!webApp) {
-      return;
-    }
-    webApp.ready();
-    webApp.expand();
-    webApp.onEvent("themeChanged", applyTheme);
-    return () => {
-      webApp?.offEvent("themeChanged", applyTheme);
-    };
-  }, []);
-}
-
 export default function App(): ReactElement {
   useTelegramTheme();
   const fallbackLang: Lang = navigator.language.startsWith("en") ? "en" : "uk";
@@ -238,24 +223,11 @@ function Signed({ fallbackLang }: { fallbackLang: Lang }): ReactElement {
   }, [screen]);
 
   // Telegram's own back button moves between screens; a section's first screen has none.
-  useEffect(() => {
-    if (!webApp) {
-      return;
-    }
+  const onBack = useMemo(() => {
     const to = parent(screen);
-    if (!to) {
-      webApp.BackButton.hide();
-      return;
-    }
-    const back = (): void => {
-      leave(to);
-    };
-    webApp.BackButton.show();
-    webApp.BackButton.onClick(back);
-    return () => {
-      webApp?.BackButton.offClick(back);
-    };
+    return to ? () => { leave(to); } : undefined;
   }, [screen, leave]);
+  useBackButton(onBack);
 
   // A field removed by a screen change sends no blur, so read where focus is after every change.
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { createContext, use } from "react";
+import { createContext } from "react";
 import en from "./locales/en.json";
 import uk from "./locales/uk.json";
 
@@ -20,8 +20,5 @@ export function isTextKey(key: string): key is TextKey {
   return key in en;
 }
 
+// TextContext holds the translator of the user's language; useT reads it.
 export const TextContext = createContext<T>(translator("uk"));
-
-export function useT(): T {
-  return use(TextContext);
-}

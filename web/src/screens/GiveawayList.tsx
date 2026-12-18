@@ -1,9 +1,10 @@
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, type ReactElement } from "react";
 import { api, must, type Giveaway, type Me } from "../api/client";
-import { useT, type T } from "../i18n";
+import type { T } from "../i18n";
 import { formatEnd } from "../time";
-import { Card, ErrorText, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, statusTone, useLoad } from "../ui";
+import { Card, EmptyText, ErrorText, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, statusTone } from "../components";
+import { useLoad, useT } from "../hooks";
 
 const pageSize = 10;
 
@@ -60,10 +61,6 @@ function Group({
   );
 }
 
-function Empty({ children }: { children: string }): ReactElement {
-  return <p className="py-6 text-center text-hint">{children}</p>;
-}
-
 // maxOffset is the largest offset the API accepts. A page beyond it asks for the last offset,
 // gets no rows and moves to the last page, instead of failing.
 const maxOffset = 100000;
@@ -112,7 +109,7 @@ function Running({ role, page, onPage, onOpen, onReview }: ListProps): ReactElem
       {giveaways.length > 0 ? (
         <Group title={t("list.mine")} items={giveaways} t={t} onOpen={(g) => { onOpen(g.id); }} />
       ) : (
-        <Empty>{t("list.empty")}</Empty>
+        <EmptyText>{t("list.empty")}</EmptyText>
       )}
       <Pager page={page} pages={pageCount(total)} onPage={onPage} />
       {role === "read_only" && <ReadOnlyNote />}
@@ -134,7 +131,7 @@ function Archive({ page, onPage, onOpen, onReview }: ListProps): ReactElement {
     return <ErrorText error={list.error} onRetry={list.reload} />;
   }
   if (list.data.giveaways.length === 0) {
-    return <Empty>{t("list.archiveEmpty")}</Empty>;
+    return <EmptyText>{t("list.archiveEmpty")}</EmptyText>;
   }
 
   return (

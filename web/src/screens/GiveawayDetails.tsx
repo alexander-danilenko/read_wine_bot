@@ -1,10 +1,11 @@
 import { ChevronRight, ExternalLink, PartyPopper, Send, Trophy } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Giveaway, type Me } from "../api/client";
-import { useT, type TextKey } from "../i18n";
+import type { TextKey } from "../i18n";
 import { openLink } from "../telegram";
 import { formatEnd } from "../time";
-import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, useLoad, useNotify, WinnerCard } from "../ui";
+import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, WinnerCard } from "../components";
+import { useAction, useLoad, useNotify, useT } from "../hooks";
 import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
@@ -25,10 +26,10 @@ export default function GiveawayDetails(props: {
   const { id } = props;
   const g = useLoad(useCallback(async () => must(api.GET("/api/giveaways/{id}", { params: { path: { id } } })), [id]));
   const [asking, setAsking] = useState<Action | "move">();
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<unknown>();
+  // The busy key is "act" for a change to the giveaway, or what is being sent to the chat.
+  const { busy: pending, failure, run: track } = useAction<"act" | "winners" | "greeting">();
+  const busy = pending === "act";
   const [link, setLink] = useState("");
-  const [sending, setSending] = useState<"winners" | "greeting">();
 
   if (g.loading && g.data === undefined) {
     return <Loading />;
@@ -40,23 +41,17 @@ export default function GiveawayDetails(props: {
 
   // run calls an action and shows its result; a stale giveaway reloads (someone changed it).
   const run = async (call: () => Promise<Giveaway>, done: TextKey): Promise<void> => {
-    setBusy(true);
-    setFailure(undefined);
-    try {
+    const err = await track("act", async () => {
       g.set({ giveaway: await call(), channel, winners }); // actions return the giveaway only
       setAsking(undefined);
       setLink("");
       notify(t(done));
-    } catch (err) {
-      setFailure(err);
-      if (err instanceof Failure && err.code === "stale") {
-        g.reload();
-      }
-      if (!(err instanceof Failure && hasField(err))) {
-        setAsking(undefined);
-      }
-    } finally {
-      setBusy(false);
+    });
+    if (err instanceof Failure && err.code === "stale") {
+      g.reload();
+    }
+    if (err !== undefined && !(err instanceof Failure && hasField(err))) {
+      setAsking(undefined);
     }
   };
 
@@ -74,16 +69,10 @@ export default function GiveawayDetails(props: {
   // every winner with or without a username, or the greeting for each winner. A bot message keeps its
   // links in every Telegram app, which a copied text does not.
   const sendToForward = async (what: "winners" | "greeting"): Promise<void> => {
-    setSending(what);
-    setFailure(undefined);
-    try {
+    await track(what, async () => {
       await must(api.POST(`/api/reviews/{id}/send-${what}`, { params: { path: { id: giveaway.id } } }));
       notify(t(what === "winners" ? "review.winnersSent" : "review.greetingSent"));
-    } catch (err) {
-      setFailure(err);
-    } finally {
-      setSending(undefined);
-    }
+    });
   };
 
   // The server says whether the caller may change this giveaway; without it no change control shows.
@@ -139,10 +128,10 @@ export default function GiveawayDetails(props: {
         </ActionRow>
         {winners.length > 0 && (
           <>
-            <ActionRow icon={<Send />} onClick={() => void sendToForward("winners")} busy={sending === "winners"}>
+            <ActionRow icon={<Send />} onClick={() => void sendToForward("winners")} busy={pending === "winners"}>
               {t("review.sendWinners")}
             </ActionRow>
-            <ActionRow icon={<PartyPopper />} onClick={() => void sendToForward("greeting")} busy={sending === "greeting"}>
+            <ActionRow icon={<PartyPopper />} onClick={() => void sendToForward("greeting")} busy={pending === "greeting"}>
               {t("review.sendGreeting")}
             </ActionRow>
           </>

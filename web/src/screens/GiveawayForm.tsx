@@ -1,9 +1,10 @@
 import { EyeOff } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode, type SubmitEvent } from "react";
 import { api, Failure, must, type Giveaway } from "../api/client";
-import { useT, type T } from "../i18n";
+import type { T } from "../i18n";
 import { defaultEnd } from "../time";
-import { Button, Card, ErrorText, Row, Section, SectionTitle, Title, useNotify } from "../ui";
+import { Button, Card, ErrorText, Row, Section, SectionTitle, Title } from "../components";
+import { useAction, useNotify, useT } from "../hooks";
 
 const fields = ["post_link", "ends_at", "winners", "button_text", "admin_label"] as const;
 
@@ -176,6 +177,14 @@ function EndField({
 // GiveawayForm creates a giveaway, or edits one when given. A failed submit keeps every value
 // and shows the error next to the field it concerns. onDirty hears whether the values differ
 // from the ones the form opened with, and false once the form closes.
+// asFailure is error as the API's Failure; any other error is a Failure with no code.
+function asFailure(error: unknown): Failure | undefined {
+  if (error === undefined || error instanceof Failure) {
+    return error;
+  }
+  return new Failure(undefined);
+}
+
 export default function GiveawayForm(props: {
   giveaway?: Giveaway;
   onDone: (g: Giveaway) => void;
@@ -201,8 +210,9 @@ export default function GiveawayForm(props: {
       onDirty(false);
     };
   }, [dirty, onDirty]);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<Failure>();
+  const { busy, failure: error, run } = useAction();
+  // failure is the last error as the API's Failure, so its field and code show next to the form.
+  const failure = asFailure(error);
   // openRef is false once the form has closed, so a save that finishes after the admin left it
   // through "Discard changes?" does not pull them back to the giveaway.
   const openRef = useRef(true);
@@ -222,10 +232,8 @@ export default function GiveawayForm(props: {
   // submit stops the browser's own submit at once, before its first await.
   const submit = async (e: SubmitEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
-    setBusy(true);
-    setFailure(undefined);
     const body = { ends_at: values.ends_at, winners: Number(values.winners), button_text: values.button_text, admin_label: values.admin_label };
-    try {
+    await run(true, async () => {
       const g =
         giveaway !== undefined
           ? await must(
@@ -236,11 +244,7 @@ export default function GiveawayForm(props: {
       if (openRef.current) {
         onDone(g);
       }
-    } catch (err) {
-      setFailure(err instanceof Failure ? err : new Failure(undefined));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   // fieldError is the error text of field, when the last failure concerns it.

@@ -50,7 +50,7 @@ Follows go.dev's "Organizing a Go module" for a single command: the main package
 ```text
 *.go              # main package in the repo root: wiring only (config, logger, DB, bot, shutdown), no business logic
 internal/<name>/  # every other package, one responsibility each
-web/              # the Mini App (Vite + React + Tailwind CSS); builds into internal/webapp/dist, which the binary embeds
+web/              # the Mini App (Vite + React + Tailwind CSS); builds into internal/webapp/dist, which the binary embeds; web/CLAUDE.md holds its rules
 docs/channel-analytics.md  # ready SQL over the channel audience log
 docs/telegram-ux.md        # rules for everything the user sees in Telegram
 docs/hand-check-store-sql.md  # how to check a Store query against the local database

@@ -1,8 +1,9 @@
 import { Eye, Handshake, Languages, Megaphone } from "lucide-react";
-import { useState, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { api, must, type Channel, type ChannelLists, type Me } from "../api/client";
-import { useT, type Lang } from "../i18n";
-import { Button, ChannelRow, ErrorText, Loading, PartnerLink, Section, TitledCard, useLoad, type Loaded } from "../ui";
+import type { Lang } from "../i18n";
+import { Button, ChannelRow, ErrorText, Loading, PartnerLink, Section, TitledCard } from "../components";
+import { type Loaded, useAction, useLoad, useT } from "../hooks";
 
 // Each language is shown in its own name, so every user finds theirs.
 const languages: { code: Lang; label: string }[] = [
@@ -14,22 +15,15 @@ const languages: { code: Lang; label: string }[] = [
 // in the new language, to onMe, so the app redraws without loading again.
 function LanguagePicker({ me, onMe }: { me: Me; onMe: (me: Me) => void }): ReactElement {
   const t = useT();
-  const [saving, setSaving] = useState<Lang>();
-  const [error, setError] = useState<unknown>();
+  const { busy: saving, failure: error, run } = useAction<Lang>();
 
   const pick = async (code: Lang): Promise<void> => {
     if (code === me.language || saving !== undefined) {
       return;
     }
-    setSaving(code);
-    setError(undefined);
-    try {
+    await run(code, async () => {
       onMe(await must(api.PUT("/api/me/language", { body: { language: code } })));
-    } catch (e) {
-      setError(e);
-    } finally {
-      setSaving(undefined);
-    }
+    });
   };
 
   return (
