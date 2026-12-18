@@ -19,9 +19,9 @@ const marks = {
   unknown: <CircleHelp aria-hidden className="size-4 shrink-0 text-hint" />,
 };
 
-// WinnerLink is the winner's name, wrapped rather than cut, with the @username on its own line
-// below. With a username it opens their Telegram profile; the @username and the trailing icon,
-// not color, say it is tappable, and the tap area is at least 44 px tall.
+// WinnerLink is the winner's name, wrapped rather than cut. With a username it opens their
+// Telegram profile: the @username below the name shows in the link color, as Telegram shows
+// mentions, and the screen reader hears "Open"; the tap area is at least 44 px tall.
 function WinnerLink({ w }: { w: Winner }): ReactElement {
   const t = useT();
   const name = winnerName(w);
@@ -33,45 +33,26 @@ function WinnerLink({ w }: { w: Winner }): ReactElement {
       type="button"
       onClick={() => { openLink(`https://t.me/${w.username}`); }}
       aria-label={t("details.openWinner", { name })}
-      className="flex min-h-11 w-full items-center gap-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-accent"
+      className="block min-h-11 w-full py-1 text-left focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <span className="min-w-0 flex-1">
-        <span className="block break-words">{name}</span>
-        {name !== `@${w.username}` && <span className="block text-sm break-all text-hint">@{w.username}</span>}
-      </span>
-      <ExternalLink aria-hidden className="size-4 shrink-0 text-hint" />
+      <span className="block break-words">{name}</span>
+      {name !== `@${w.username}` && <span className="block text-sm break-all text-accent">@{w.username}</span>}
     </button>
   );
 }
 
-// ChannelTag is a channel with the winner's subscription mark: a link to it when it has a public
-// username, plain text otherwise. A long title is cut short; the link's tap area is 48 px tall.
+// ChannelTag is a channel with the winner's subscription mark: a status, not a control, since
+// every row names the same channels. A long title wraps.
 function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscription }): ReactElement {
   const t = useT();
-  const state = t(`review.${sub}`);
-  const tag = (
-    <span className="flex min-w-0 items-center gap-1 rounded-full border border-current px-2.5 py-0.5 text-sm text-hint">
+  return (
+    <span className="flex min-w-0 items-center gap-1 text-sm text-hint">
       {marks[sub]}
-      <span className="sr-only">{state}:</span>
-      <span className="truncate">{channel.title}</span>
-      {channel.username !== "" && <ExternalLink aria-hidden className="size-3.5 shrink-0" />}
+      <span className="sr-only">{t(`review.${sub}`)}:</span>
+      <span className="break-words">{channel.title}</span>
     </span>
   );
-  if (channel.username === "") {
-    return <span className="flex min-h-12 min-w-0 max-w-full items-center">{tag}</span>;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => { openLink(`https://t.me/${channel.username}`); }}
-      aria-label={`${state}: ${t("review.openChannel", { name: channel.title })}`}
-      className="flex min-h-12 min-w-0 max-w-full items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-    >
-      {tag}
-    </button>
-  );
 }
-
 
 // ChannelTags lists every channel of the review, the giveaway's own first, each with the
 // winner's subscription mark.
@@ -80,7 +61,7 @@ function ChannelTags({ w, channels }: { w: Winner; channels: ReviewChannel[] }):
     return null;
   }
   return (
-    <div className="flex flex-wrap gap-x-2">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 pb-1">
       {channels.map((c, i) => (
         <ChannelTag key={c.id} channel={c} sub={w.subscriptions[i] ?? "unknown"} />
       ))}

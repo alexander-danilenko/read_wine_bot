@@ -72,7 +72,6 @@
   "review.place": "Місце {n}",
   "review.reroll": "Переобрати",
   "review.rerollLabel": "Переобрати: {name}",
-  "review.openChannel": "Відкрити {name}",
   "review.subscribed": "Є підписка",
   "review.not_subscribed": "Немає підписки",
   "review.unknown": "Не вдалося перевірити",

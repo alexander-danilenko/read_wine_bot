@@ -72,7 +72,6 @@
   "review.place": "Place {n}",
   "review.reroll": "Reroll",
   "review.rerollLabel": "Reroll {name}",
-  "review.openChannel": "Open {name}",
   "review.subscribed": "Subscribed",
   "review.not_subscribed": "Not subscribed",
   "review.unknown": "Couldn't check",

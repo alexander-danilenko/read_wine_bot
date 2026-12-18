@@ -1,4 +1,4 @@
-import { ChevronRight, Copy, ExternalLink, Gift, Settings } from "lucide-react";
+import { ChevronRight, Copy, Gift, Settings } from "lucide-react";
 import {
   createContext,
   use,
@@ -431,8 +431,8 @@ export function winnerName(w: WinnerName): string {
 }
 
 // WinnerRow is one winner of a finished giveaway: the place badge, the name and the @username.
-// A winner with a username opens their Telegram profile; the trailing icon, not color, says the
-// row is tappable. One without a username is plain text: "Send me the winners" reaches them.
+// A winner with a username opens their Telegram profile: the @username shows in the link color,
+// as Telegram shows mentions, and the screen reader hears "Open". One without a username is plain text: "Send me the winners" reaches them.
 export function WinnerRow({ w }: { w: WinnerName }): ReactElement {
   const t = useT();
   const name = winnerName(w);
@@ -444,7 +444,7 @@ export function WinnerRow({ w }: { w: WinnerName }): ReactElement {
       <span className="min-w-0 flex-1">
         <span className="block break-words">{name}</span>
         {w.username !== "" && name !== `@${w.username}` && (
-          <span className="block text-sm break-all text-hint">@{w.username}</span>
+          <span className="block text-sm break-all text-accent">@{w.username}</span>
         )}
       </span>
     </>
@@ -466,7 +466,6 @@ export function WinnerRow({ w }: { w: WinnerName }): ReactElement {
         className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         {body}
-        <ExternalLink aria-hidden className="size-4 shrink-0 text-hint" />
       </button>
     </li>
   );
