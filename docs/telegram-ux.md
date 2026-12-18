@@ -8,6 +8,7 @@ The chat is the bot's only UI. Keep it clean and keep every button working.
 - Notices about the user's own action go without a sound (`disable_notification`). Before a reply that waits on Telegram, such as checking a forwarded post, show "typing…" (`sendChatAction`).
 - `/start` is the only command, and the command menu stays empty: everything happens in the Mini App. `command.ClearCommands` empties the menu in every locale at startup, so commands from older versions disappear.
 - Answer every callback query, even when nothing changes, or Telegram keeps a spinner on the button. The default handler answers buttons no handler matches, such as those left from 1.x.
+- The join button answers with a modal alert (`show_alert`), never a toast: the user must see the result and tap OK. The bot does not handle the OK.
 - Every step that waits for input has a Cancel button. An action that cannot be undone asks for confirmation first, and a second tap on the same confirmation is stale, not a repeat.
 - Offer the likely value as a button. A typed value that does not parse keeps the step and names the expected format.
 - Every text the user sees comes from `internal/i18n` in every locale. Error texts say what to do next and never show internals.

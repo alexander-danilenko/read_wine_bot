@@ -23,7 +23,7 @@ import (
 const JoinCallback = "giveaway:join"
 
 // JoinHandler returns a handler for taps on the join button. It records the participant and
-// answers with a popup in the giveaway's language, or the tapper's when no giveaway runs on
+// answers with a popup the user closes, in the giveaway's language, or the tapper's when no giveaway runs on
 // the post.
 func JoinHandler(svc *Service, texts *i18n.Catalog, users language.Reader, log *slog.Logger) bot.HandlerFunc {
 	return func(ctx context.Context, b *bot.Bot, update *models.Update) {
@@ -41,9 +41,11 @@ func JoinHandler(svc *Service, texts *i18n.Catalog, users language.Reader, log *
 			lang = language.UserLanguage(ctx, users, log, &query.From)
 		}
 
+		// ShowAlert makes the answer a modal that stays until the user taps OK.
 		_, err := b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
 			CallbackQueryID: query.ID,
 			Text:            texts.Text(lang, joinText(result)),
+			ShowAlert:       true,
 		})
 		if err != nil {
 			log.ErrorContext(ctx, "answer join button", "user_id", query.From.ID, "error", err)
