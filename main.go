@@ -33,7 +33,7 @@ import (
 // version is the bot's semantic version (semver.org), bumped by every commit that changes the
 // bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
 // can be checked.
-const version = "3.11.9"
+const version = "3.12.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -118,7 +118,11 @@ func run() error {
 		editor, reviewer, store, giveaway.NewBotReviews(b, notifier), cfg.PrimaryChannel,
 	)
 
-	mux, err := newMiniApp(ctx, cfg.TelegramBotToken, b, static, app, users, texts, log)
+	dash := webapp.Dashboard{
+		Stats: channel.NewStore(conn), Primary: cfg.PrimaryChannel, Loc: kyiv, Now: time.Now,
+	}
+
+	mux, err := newMiniApp(ctx, cfg.TelegramBotToken, b, static, app, users, dash, texts, log)
 	if err != nil {
 		return err
 	}
@@ -131,7 +135,7 @@ func run() error {
 // change while it runs, so it is read once here.
 func newMiniApp(
 	ctx context.Context, token string, b *bot.Bot, static *webapp.Static, app *giveaway.App,
-	users *user.Store, texts *i18n.Catalog, log *slog.Logger,
+	users *user.Store, dash webapp.Dashboard, texts *i18n.Catalog, log *slog.Logger,
 ) (*http.ServeMux, error) {
 	me, err := b.GetMe(ctx)
 	if err != nil {
@@ -139,8 +143,9 @@ func newMiniApp(
 	}
 
 	tg := giveaway.NewBotAPI(b)
+	dash.Members = tg // the dashboard's member count shares the Mini App's Telegram client
 	photos := webapp.NewPhotos(token, tg, log)
-	ops := webapp.NewOperations(tg, app, app, photos, users, me.Username, log)
+	ops := webapp.NewOperations(tg, app, app, photos, users, me.Username, dash, log)
 	auth := webapp.NewAuth(token, users, users, texts.Langs(), log)
 
 	return webapp.NewMux(static, auth, ops, photos, version), nil

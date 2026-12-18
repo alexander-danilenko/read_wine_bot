@@ -58,7 +58,7 @@ All of them reach the bot through Telegram.
 
 | ID | Interface | Direction | Protocol and data |
 | --- | --- | --- | --- |
-| IF-01 | Telegram Bot API | bot → Telegram | HTTPS. Long polling (`getUpdates`) for updates ([ADR 0012](docs/adr/0012-long-polling-for-updates.md)); calls to edit buttons, post results, read members and send messages |
+| IF-01 | Telegram Bot API | bot → Telegram | HTTPS. Long polling (`getUpdates`) for updates ([ADR 0012](docs/adr/0012-long-polling-for-updates.md)); calls to edit buttons, post results, read members and the channel's member count, and send messages |
 | IF-02 | Mini App endpoint | Telegram client → bot | HTTPS on `APP_URL`: the embedded Mini App, channel and winner photos, and `/api/` (JSON, OpenAPI in `web/openapi.json`) authenticated by `Authorization: tma <initData>` ([ADR 0009](docs/adr/0009-mini-app-api-trusts-only-initdata.md)) |
 | IF-03 | PostgreSQL | bot → database | PostgreSQL protocol on `DATABASE_URL`; the only state the bot keeps ([ADR 0013](docs/adr/0013-postgresql-with-gorm-automigrate.md)) |
 
@@ -118,8 +118,8 @@ Read it top to bottom: entry points take a Telegram update or an HTTP request an
 | main | Wiring: config, database, bot handlers, Mini App server, cron, startup checks, shutdown | IF-01 | `*.go` in the repo root |
 | giveaway | The giveaway domain: setup, join, winner draw, results review, roles, its store | IF-01, IF-03 | `internal/giveaway/` |
 | webapp | Mini App HTTP server: embedded static files, `/api/` operations, `initData` auth, channel and winner photos | IF-02 | `internal/webapp/` |
-| Mini App | The Mini App (Vite, React, Tailwind), built into `internal/webapp/dist` and embedded | IF-02 | `web/` |
-| channel | Channel audience log (membership events, posts) and the channels where the bot is an admin | IF-01, IF-03 | `internal/channel/` |
+| Mini App | The Mini App (Vite, React, Tailwind): giveaways, the channel dashboard and settings; built into `internal/webapp/dist` and embedded | IF-02 | `web/` |
+| channel | Channel audience log (membership events, posts), the dashboard's reads over it, and the channels where the bot is an admin | IF-01, IF-03 | `internal/channel/` |
 | user | User profiles and revisions; middleware that records every sender | IF-03 | `internal/user/` |
 | command | `/start`, the menu button that opens the Mini App, the command list | IF-01 | `internal/command/` |
 | db | Opens PostgreSQL, runs `AutoMigrate`, describes every table and index | IF-03 | `internal/db/` |
@@ -341,6 +341,7 @@ The full records are in [docs/adr/](docs/adr/). A decision is recorded when it i
 | [0013](docs/adr/0013-postgresql-with-gorm-automigrate.md) | PostgreSQL only, migrated by GORM `AutoMigrate` | Locks and CHECKs for guarded writes; no separate migration step | No drops or renames; store SQL has no automated tests | RISK-06, DEBT-01 | Accepted 2026-10-08 |
 | [0014](docs/adr/0014-fail-fast-at-startup.md) | A misconfigured bot does not start | A problem found at deploy is seen; one found at the first draw loses a giveaway | An outage at startup also stops the bot | RISK-03 | Accepted 2026-10-08 |
 | [0015](docs/adr/0015-reroll-from-the-chat.md) | Winners can be rerolled from the post-draw message in the chat | Only a `tg://user` link in a chat message shows whether a winner can be contacted; the reroll belongs next to it | The message catches up with app changes only on the next tap | none | Accepted 2026-12-18 |
+| [0016](docs/adr/0016-dashboard-reads-raw-logs.md) | The dashboard computes its numbers live from the raw audience log, with one time index and no rollups | Thousands of rows a year stay in PostgreSQL's cache; rollups add a job, sync rules and stale numbers | Query cost grows with the log; a measured miss of the 300 ms budget reopens it | DEBT-01 | Accepted 2026-12-18 |
 
 ADRs 0011 to 0014 were recorded on 2026-12-18 for decisions made at the start of the project; their reasons are reconstructed from the code and await the owner's confirmation.
 

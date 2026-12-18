@@ -833,7 +833,7 @@ func (a *App) views(ctx context.Context, gs []Giveaway, userID int64, role Role)
 			ID:           g.ID,
 			ChatID:       g.ChatID,
 			MessageID:    g.MessageID,
-			PostLink:     postLink(g.ChatID, g.MessageID),
+			PostLink:     PostLink(g.ChatID, g.MessageID),
 			Winners:      g.Winners,
 			ButtonText:   a.ed.label(g),
 			Status:       status(g, now),

@@ -95,3 +95,7 @@ One change in who is subscribed: joined (with the invite link and its name at th
 ### Channel post
 
 The time a post was published in the channel, kept so unsubscribes can be compared with the posts before them.
+
+### Dashboard
+
+The Mini App tab where admins of the primary channel (full and read-only) see its audience numbers for a rolling period (day, week, month, year or all time): subscriber count, joins and leaves, ad link retention, subscribers who joined during a giveaway, how long subscriptions last, and the posts followed by the most unsubscribes. It is computed live from the membership events and channel posts, so it covers only what was logged.

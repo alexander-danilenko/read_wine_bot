@@ -5,7 +5,7 @@ Ready SQL for the channel audience log. The bot writes two tables that only grow
 - `channel_member_events`: one row per subscribe (`joined`), unsubscribe (`left`) and removal by an admin (`removed`), with the invite link and its name on joins.
 - `channel_posts`: the time of every channel post.
 
-Run the queries in any PostgreSQL client connected to the bot's `DATABASE_URL`. The cost of an ad is not in the database: divide it by the `stayed_30d` number of its link by hand.
+The Mini App's Dashboard tab shows these numbers for a chosen period, with the same rules. Run the queries in any PostgreSQL client connected to the bot's `DATABASE_URL`. The cost of an ad is not in the database: divide it by the `stayed_30d` number of its link by hand.
 
 ## Before you read the numbers
 

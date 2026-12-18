@@ -69,6 +69,7 @@ func TestMe(t *testing.T) {
 		webapp.NewPhotos(testToken, nil, log),
 		nil,
 		testBot,
+		webapp.Dashboard{},
 		log,
 	)
 	mux := newTestMux(t, ops, map[int64]string{42: "en"})

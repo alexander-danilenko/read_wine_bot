@@ -744,7 +744,7 @@ func TestSendWinnersMessagesTheCaller(t *testing.T) {
 
 	wantLines := "🏆 " + `<a href="tg://user?id=1">Ann</a>` + "\n🏆 " + `<a href="tg://user?id=2">Bob</a>`
 	if len(tg.sent) != 1 || tg.sent[0].chatID != otherAdmin || tg.sent[0].replyTo != 0 ||
-		!strings.Contains(tg.sent[0].text, postLink(drawChannel, drawPost)) ||
+		!strings.Contains(tg.sent[0].text, PostLink(drawChannel, drawPost)) ||
 		!strings.HasSuffix(tg.sent[0].text, "\n\n"+wantLines) {
 		t.Errorf(
 			"sent %+v, want one private message linking the post, then Ann and Bob by ID",
@@ -847,7 +847,7 @@ func TestSendGreeting(t *testing.T) {
 		}
 
 		if len(tg.sent) != 1 || tg.sent[0].chatID != otherAdmin ||
-			!strings.Contains(tg.sent[0].text, postLink(drawChannel, drawPost)) ||
+			!strings.Contains(tg.sent[0].text, PostLink(drawChannel, drawPost)) ||
 			strings.Contains(tg.sent[0].text, "Read Wine") != tt.channel {
 			t.Errorf("%s: sent %+v, want one private greeting with the post link", tt.name, tg.sent)
 		}

@@ -24,6 +24,7 @@ type Operations struct {
 	roles         RoleReader
 	langs         LanguageSaver
 	photos        *Photos
+	dash          Dashboard
 	bot           string // the bot's username, without the @, for the partner link
 	log           *slog.Logger
 }
@@ -65,9 +66,11 @@ type ChannelLister interface {
 }
 
 // NewOperations returns the API's operations over g and r. tg makes the Telegram calls, langs saves
-// the language a user picks, and bot is the bot's username for the link that adds it to a partner channel.
+// the language a user picks, bot is the bot's username for the link that adds it to a partner channel,
+// and dash is what the dashboard reads.
 func NewOperations(
-	tg Telegram, g Giveaways, r Reviews, photos *Photos, langs LanguageSaver, bot string, log *slog.Logger,
+	tg Telegram, g Giveaways, r Reviews, photos *Photos, langs LanguageSaver, bot string, dash Dashboard,
+	log *slog.Logger,
 ) *Operations {
 	return &Operations{
 		tg:            tg,
@@ -81,6 +84,7 @@ func NewOperations(
 		roles:         g,
 		langs:         langs,
 		photos:        photos,
+		dash:          dash,
 		bot:           bot,
 		log:           log,
 	}
@@ -91,6 +95,7 @@ func (o *Operations) Register(api huma.API) {
 	o.registerMe(api)
 	o.registerGiveaways(api)
 	o.registerReviews(api)
+	o.registerDashboard(api)
 }
 
 // NewMux routes the Mini App: the API behind Auth, and the static files.

@@ -36,6 +36,7 @@ func newMeMux(t *testing.T, fake *fakeGiveaways, users *fakeUsers) *http.ServeMu
 		webapp.NewPhotos(testToken, nil, log),
 		users,
 		testBot,
+		webapp.Dashboard{},
 		log,
 	)
 

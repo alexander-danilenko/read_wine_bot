@@ -23,7 +23,7 @@ const (
 // ever added. The unique index makes an update Telegram delivers twice write one row.
 type Event struct {
 	ID     uint  `gorm:"primaryKey;comment:Row ID, in the order the bot recorded the events"`
-	ChatID int64 `gorm:"not null;uniqueIndex:idx_channel_member_events_once;comment:Telegram ID of the channel"`
+	ChatID int64 `gorm:"not null;uniqueIndex:idx_channel_member_events_once;index:idx_channel_member_events_time,priority:1;comment:Telegram ID of the channel"`
 	// UserID (column user_id) holds the subscriber's users.telegram_id. It must not be named
 	// TelegramID: with the same name, GORM reads the link backwards and puts the foreign key
 	// on the users table.
@@ -32,7 +32,7 @@ type Event struct {
 	Kind           Kind      `gorm:"size:16;not null;uniqueIndex:idx_channel_member_events_once;check:chk_channel_member_events_kind,kind IN ('joined', 'left', 'removed');comment:What happened: joined (subscribed), left (unsubscribed) or removed (removed or banned by an admin)"`
 	InviteLink     string    `gorm:"not null;default:'';comment:Invite link the subscriber joined through, empty for other kinds or a join without a link. Links created by other admins end in an ellipsis instead of their secret part"`
 	InviteLinkName string    `gorm:"not null;default:'';comment:Name the invite link had at the join, empty when the link has none or for other kinds"`
-	HappenedAt     time.Time `gorm:"not null;uniqueIndex:idx_channel_member_events_once;comment:When the change happened, as Telegram reports it (to the second)"`
+	HappenedAt     time.Time `gorm:"not null;uniqueIndex:idx_channel_member_events_once;index:idx_channel_member_events_time,priority:2;comment:When the change happened, as Telegram reports it (to the second)"`
 }
 
 // TableName names the table channel_member_events; GORM would call it events.

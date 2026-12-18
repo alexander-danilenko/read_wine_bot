@@ -179,7 +179,7 @@ func TestResultsListLinksEveryWinnerWithAButton(t *testing.T) {
 
 	var want strings.Builder
 
-	want.WriteString(`For <a href="` + postLink(drawChannel, drawPost) + `">giveaway</a> in ` +
+	want.WriteString(`For <a href="` + PostLink(drawChannel, drawPost) + `">giveaway</a> in ` +
 		`<a href="https://t.me/readwine">Read Wine</a> winners chosen:` + "\n")
 
 	for i, w := range []user.User{ann(), bob(), cid()} {
@@ -203,7 +203,7 @@ func TestResultsListWithoutWinnersSaysSo(t *testing.T) {
 
 	text, rows := s.list(t)
 
-	want := `No winners for the <a href="` + postLink(drawChannel, drawPost) + `">giveaway</a> in ` +
+	want := `No winners for the <a href="` + PostLink(drawChannel, drawPost) + `">giveaway</a> in ` +
 		`<a href="https://t.me/readwine">Read Wine</a>: there is nobody to draw.`
 	if text != want || len(rows) != 0 {
 		t.Errorf("text = %s, rows %+v; want %s and no buttons", text, rows, want)
@@ -558,7 +558,7 @@ func TestTapWithUnreadableChannelNamesThePost(t *testing.T) {
 	_, rows := s.list(t)
 	s.tap(t, button(t, rows, "Ann"), 0)
 
-	if text := s.tg.last(t).text; !strings.HasPrefix(text, `For <a href="`+postLink(drawChannel, drawPost)+`">giveaway</a> winners chosen:`) {
+	if text := s.tg.last(t).text; !strings.HasPrefix(text, `For <a href="`+PostLink(drawChannel, drawPost)+`">giveaway</a> winners chosen:`) {
 		t.Errorf("text = %s, want the post without its channel", text)
 	}
 }

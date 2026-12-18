@@ -157,7 +157,7 @@ func (s resultsScreen) confirm(
 // not be read. Names are shortened so the whole text fits one message: a split would leave the
 // buttons under its last part only.
 func (s resultsScreen) text(lang string, g Giveaway, ch *ChannelInfo, res Results) string {
-	post := postLink(g.ChatID, g.MessageID)
+	post := PostLink(g.ChatID, g.MessageID)
 
 	// Nobody to draw says so, instead of a header over an empty list.
 	if len(res.Winners) == 0 {

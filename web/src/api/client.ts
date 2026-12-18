@@ -6,6 +6,7 @@ export type Giveaway = components["schemas"]["GiveawayBody"];
 export type Channel = components["schemas"]["ListChannelBody"];
 export type ChannelLists = components["schemas"]["MyChannelsOutputBody"];
 export type Me = components["schemas"]["MeBody"];
+export type Dashboard = components["schemas"]["DashboardBody"];
 export type Review = components["schemas"]["ReviewOutputBody"];
 export type ApiError = components["schemas"]["APIError"];
 export type ErrorCode = ApiError["code"];

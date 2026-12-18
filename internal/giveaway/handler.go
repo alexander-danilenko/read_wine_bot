@@ -126,6 +126,16 @@ func (t BotAPI) ChatMember(ctx context.Context, chatID, userID int64) (models.Ch
 	return *m, nil
 }
 
+// MemberCount returns how many members chatID has: a channel's subscriber count.
+func (t BotAPI) MemberCount(ctx context.Context, chatID int64) (int, error) {
+	n, err := t.b.GetChatMemberCount(ctx, &bot.GetChatMemberCountParams{ChatID: chatID})
+	if err != nil {
+		return 0, fmt.Errorf("count members of chat %d: %w", chatID, err)
+	}
+
+	return n, nil
+}
+
 // BotMember returns the bot's own member record in chatID.
 func (t BotAPI) BotMember(ctx context.Context, chatID int64) (models.ChatMember, error) {
 	return t.ChatMember(ctx, chatID, t.b.ID())

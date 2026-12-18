@@ -7,6 +7,7 @@ import GiveawayList from "./screens/GiveawayList";
 import Partner from "./screens/Partner";
 import Review from "./screens/Review";
 import Settings from "./screens/Settings";
+import Dashboard from "./screens/Dashboard";
 import { webApp } from "./telegram";
 import { Confirm, ErrorText, Loading, type Tab, TabBar, Toast } from "./components";
 import { NotifyContext, useBackButton, useLoad, useTelegramTheme } from "./hooks";
@@ -16,10 +17,11 @@ interface ListAt { tab: number; page: number }
 
 const home: ListAt = { tab: 0, page: 1 };
 
-// The list and settings are the two sections' first screens. The other giveaway screens keep the
+// The list, the dashboard and settings are the three sections' first screens. The other giveaway screens keep the
 // list place they were opened from, so back returns there; the partner preview returns to settings.
 type Screen =
   | { name: "list"; at: ListAt }
+  | { name: "dashboard" }
   | { name: "settings" }
   | { name: "partner" }
   | { name: "new"; from: ListAt }
@@ -28,8 +30,8 @@ type Screen =
   | { name: "review"; id: number; from: ListAt };
 
 // bareScreens are the screens named by a query key alone, with no value: ?new, ?settings,
-// ?partner (the partner screen as a primary admin previews it).
-const bareScreens = ["new", "settings", "partner"] as const;
+// ?dashboard, ?partner (the partner screen as a primary admin previews it).
+const bareScreens = ["new", "dashboard", "settings", "partner"] as const;
 
 // positive is the whole number above 0 that text holds, or undefined.
 function positive(text: string | null): number | undefined {
@@ -104,6 +106,7 @@ function screenURL(screen: Screen): string {
       q.set(screen.name, String(screen.id));
       break;
     case "new":
+    case "dashboard":
     case "settings":
     case "partner":
       break; // a bare screen: its name is the whole query
@@ -116,6 +119,7 @@ function screenURL(screen: Screen): string {
 function parent(screen: Screen): Screen | undefined {
   switch (screen.name) {
     case "list":
+    case "dashboard":
     case "settings":
       return undefined;
     case "partner":
@@ -288,6 +292,9 @@ function Signed({ fallbackLang }: { fallbackLang: Lang }): ReactElement {
         );
         break;
       }
+      case "dashboard":
+        body = <Dashboard lang={me.data.language} />;
+        break;
       case "settings":
         body = <Settings me={me.data} onMe={me.set} onPartner={() => { setScreen({ name: "partner" }); }} />;
         break;
@@ -308,7 +315,12 @@ function Signed({ fallbackLang }: { fallbackLang: Lang }): ReactElement {
   // Partners have one screen, so only admins get the tab bar. It hides while a field has focus,
   // as the keyboard covers it on iOS, so on Android it never sits over the field being typed in.
   const showTabs = me.data !== undefined && me.data.role !== "partner";
-  const tab: Tab = screen.name === "settings" || screen.name === "partner" ? "settings" : "giveaways";
+  let tab: Tab = "giveaways";
+  if (screen.name === "settings" || screen.name === "partner") {
+    tab = "settings";
+  } else if (screen.name === "dashboard") {
+    tab = "dashboard";
+  }
 
   return (
     <TextContext value={t}>
@@ -321,7 +333,7 @@ function Signed({ fallbackLang }: { fallbackLang: Lang }): ReactElement {
           {body}
         </div>
         {showTabs && !typing && (
-          <TabBar current={tab} onTab={(to) => { leave(to === "settings" ? { name: "settings" } : { name: "list", at: home }); }} />
+          <TabBar current={tab} onTab={(to) => { leave(to === "giveaways" ? { name: "list", at: home } : { name: to }); }} />
         )}
         <Confirm
           open={pending !== undefined}

@@ -67,6 +67,37 @@
         ],
         "type": "object"
       },
+      "AdLinkBody": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "description": "Joins the retention share counts: all, or those at least 30 days old",
+            "format": "int64",
+            "type": "integer"
+          },
+          "joins": {
+            "description": "Joins through the link in the period",
+            "format": "int64",
+            "type": "integer"
+          },
+          "kept": {
+            "description": "Of base, the subscribers who stayed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Invite link name; empty for joins without one",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "joins",
+          "base",
+          "kept"
+        ],
+        "type": "object"
+      },
       "ArchiveOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -94,6 +125,31 @@
           "giveaways",
           "total",
           "channels"
+        ],
+        "type": "object"
+      },
+      "BucketBody": {
+        "additionalProperties": false,
+        "properties": {
+          "joins": {
+            "description": "Subscribes in the bucket",
+            "format": "int64",
+            "type": "integer"
+          },
+          "leaves": {
+            "description": "Unsubscribes and removals in the bucket",
+            "format": "int64",
+            "type": "integer"
+          },
+          "start": {
+            "description": "Kyiv start of the bucket, YYYY-MM-DDTHH:MM",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "joins",
+          "leaves"
         ],
         "type": "object"
       },
@@ -166,6 +222,77 @@
           "ends_at",
           "winners",
           "button_text"
+        ],
+        "type": "object"
+      },
+      "DashboardBody": {
+        "additionalProperties": false,
+        "properties": {
+          "ad_links": {
+            "description": "Joins per invite link name, most joins first",
+            "items": {
+              "$ref": "#/components/schemas/AdLinkBody"
+            },
+            "type": "array"
+          },
+          "buckets": {
+            "description": "Joins and leaves per bucket, oldest first; the last is in progress",
+            "items": {
+              "$ref": "#/components/schemas/BucketBody"
+            },
+            "type": "array"
+          },
+          "giveaways": {
+            "description": "Giveaways drawn in the period, latest first",
+            "items": {
+              "$ref": "#/components/schemas/GiveawayGainBody"
+            },
+            "type": "array"
+          },
+          "lengths": {
+            "$ref": "#/components/schemas/LengthsBody",
+            "description": "How long subscriptions lasted, since logging started, whatever the period"
+          },
+          "posts": {
+            "description": "Posts with the most unsubscribes after them, worst first, at most 5",
+            "items": {
+              "$ref": "#/components/schemas/PostLeavesBody"
+            },
+            "type": "array"
+          },
+          "since": {
+            "description": "Kyiv date logging started, YYYY-MM-DD; empty when nothing is logged",
+            "type": "string"
+          },
+          "stayed_30": {
+            "description": "Whether ad link kept counts 30-day stays rather than still subscribed",
+            "type": "boolean"
+          },
+          "subscribers": {
+            "description": "Subscriber count now, read live from Telegram",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unit": {
+            "description": "Size of one chart bucket",
+            "enum": [
+              "hour",
+              "day",
+              "month"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "subscribers",
+          "unit",
+          "buckets",
+          "stayed_30",
+          "ad_links",
+          "giveaways",
+          "lengths",
+          "posts"
         ],
         "type": "object"
       },
@@ -352,6 +479,87 @@
         ],
         "type": "object"
       },
+      "GiveawayGainBody": {
+        "additionalProperties": false,
+        "properties": {
+          "admin_label": {
+            "description": "Name admins gave the giveaway; empty for none",
+            "type": "string"
+          },
+          "id": {
+            "description": "Giveaway ID",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "joined": {
+            "description": "Entrants who subscribed while the giveaway ran",
+            "format": "int64",
+            "type": "integer"
+          },
+          "post_link": {
+            "description": "Link to the giveaway post",
+            "type": "string"
+          },
+          "stayed": {
+            "description": "Of joined, those who have not unsubscribed since",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "admin_label",
+          "post_link",
+          "joined",
+          "stayed"
+        ],
+        "type": "object"
+      },
+      "LengthsBody": {
+        "additionalProperties": false,
+        "properties": {
+          "joined": {
+            "description": "Every logged subscribe",
+            "format": "int64",
+            "type": "integer"
+          },
+          "month_or_more": {
+            "description": "Subscriptions that ended after 30 days or more",
+            "format": "int64",
+            "type": "integer"
+          },
+          "still": {
+            "description": "Logged subscribes still subscribed",
+            "format": "int64",
+            "type": "integer"
+          },
+          "under_day": {
+            "description": "Subscriptions that ended in under 1 day",
+            "format": "int64",
+            "type": "integer"
+          },
+          "under_month": {
+            "description": "Subscriptions that ended after 7 to 30 days",
+            "format": "int64",
+            "type": "integer"
+          },
+          "under_week": {
+            "description": "Subscriptions that ended after 1 to 7 days",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "under_day",
+          "under_week",
+          "under_month",
+          "month_or_more",
+          "joined",
+          "still"
+        ],
+        "type": "object"
+      },
       "ListChannelBody": {
         "additionalProperties": false,
         "properties": {
@@ -501,6 +709,30 @@
         "required": [
           "channels",
           "partners"
+        ],
+        "type": "object"
+      },
+      "PostLeavesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "leaves": {
+            "description": "Unsubscribes within 24 hours after it, no post between",
+            "format": "int64",
+            "type": "integer"
+          },
+          "post_link": {
+            "description": "Link to the post",
+            "type": "string"
+          },
+          "posted_at": {
+            "description": "Kyiv time of the post, YYYY-MM-DDTHH:MM",
+            "type": "string"
+          }
+        },
+        "required": [
+          "post_link",
+          "posted_at",
+          "leaves"
         ],
         "type": "object"
       },
@@ -682,6 +914,54 @@
           }
         },
         "summary": "The channels where the bot is an admin, as the caller's role shows them"
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "description": "The rolling window to show",
+            "explode": false,
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "description": "The rolling window to show",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "The primary channel's audience numbers for a period, to its admins"
       }
     },
     "/api/giveaways": {

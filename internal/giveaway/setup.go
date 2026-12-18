@@ -45,9 +45,9 @@ func utcPtr(t time.Time) *time.Time {
 	return &t
 }
 
-// postLink returns the t.me link to a channel post. Bot API channel IDs are the channel's
+// PostLink returns the t.me link to a channel post. Bot API channel IDs are the channel's
 // own ID with a -100 prefix, which the link leaves out.
-func postLink(chatID, messageID int64) string {
+func PostLink(chatID, messageID int64) string {
 	return "https://t.me/c/" + channelPart(chatID) + "/" + strconv.FormatInt(messageID, 10)
 }
 

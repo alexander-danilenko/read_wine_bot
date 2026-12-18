@@ -229,6 +229,7 @@ func newGiveawayMux(t *testing.T, fake *fakeGiveaways) *http.ServeMux {
 		webapp.NewPhotos(testToken, nil, slog.New(slog.DiscardHandler)),
 		&fakeUsers{},
 		testBot,
+		webapp.Dashboard{},
 		slog.New(slog.DiscardHandler),
 	)
 

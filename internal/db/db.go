@@ -37,6 +37,7 @@ func descriptions() []string {
 		`COMMENT ON INDEX idx_participants_place IS 'Each place in a giveaway''s results belongs to at most one winner'`,
 		`COMMENT ON TABLE channel_member_events IS 'Every subscribe, unsubscribe and removal in the channel since logging started. Rows are only added'`,
 		`COMMENT ON INDEX idx_channel_member_events_once IS 'One row per event, so an update Telegram delivers twice is saved once'`,
+		`COMMENT ON INDEX idx_channel_member_events_time IS 'A channel''s events by time, for the Mini App dashboard''s period queries'`,
 		`COMMENT ON TABLE channel_posts IS 'Time of every channel post since logging started, to compare unsubscribes with posts. Rows are only added'`,
 		`COMMENT ON TABLE bot_channels IS 'Channels the bot was added to and whether it is an admin there now, to check winner subscriptions. Rows stay when the bot is removed'`,
 	}

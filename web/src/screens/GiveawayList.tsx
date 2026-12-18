@@ -3,7 +3,7 @@ import { useCallback, useEffect, type ReactElement } from "react";
 import { api, must, type Giveaway, type Me } from "../api/client";
 import type { T } from "../i18n";
 import { formatEnd } from "../time";
-import { Card, EmptyText, ErrorText, giveawayTitle, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, statusTone } from "../components";
+import { Card, EmptyText, ErrorText, giveawayTitle, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, SegmentedControl, statusTone } from "../components";
 import { useLoad, useT } from "../hooks";
 
 const pageSize = 10;
@@ -175,26 +175,8 @@ export default function GiveawayList(props: GiveawayListProps): ReactElement {
           </button>
         )}
       </header>
-      {/* A segmented control, as iOS switches between views of one list. */}
-      <div role="tablist" className="grid grid-cols-2 rounded-xl bg-hint/15 p-0.5">
-        {tabs.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            id={`tab-${String(i)}`}
-            aria-selected={props.tab === i}
-            aria-controls="tabpanel"
-            onClick={() => { props.onTab(i); }}
-            className={`min-h-12 rounded-[10px] text-sm focus-visible:outline-2 focus-visible:outline-accent ${
-              props.tab === i ? "bg-card font-semibold shadow-sm ring-1 ring-hint/20" : "font-medium text-hint"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${String(props.tab)}`}>
+      <SegmentedControl labels={tabs} current={props.tab} onPick={props.onTab} panel="tabpanel" />
+      <div role="tabpanel" id="tabpanel" aria-labelledby={`tabpanel-tab-${String(props.tab)}`}>
         {props.tab === 0 ? <Running {...props} /> : <Archive {...props} />}
       </div>
     </Section>

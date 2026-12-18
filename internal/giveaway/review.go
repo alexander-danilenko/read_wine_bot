@@ -305,7 +305,7 @@ func (r *Reviewer) SendGreeting(
 		return reply
 	}
 
-	post := postLink(g.ChatID, g.MessageID)
+	post := PostLink(g.ChatID, g.MessageID)
 	text := r.texts.Text(g.Language, i18n.ReviewGreetingNoChannel, post)
 
 	if ch := channelOf(ctx, tg, log, g.ChatID); ch != nil {
@@ -434,7 +434,7 @@ func (r *Reviewer) resultMessages(lang string, winners []user.User) []string {
 // each within Telegram's length limit: the header linking the post, a blank line and one
 // winner per line, each linked by Telegram ID.
 func (r *Reviewer) winnersListMessages(g Giveaway, winners []user.User) []string {
-	header := r.texts.Text(g.Language, i18n.ReviewWinnersList, postLink(g.ChatID, g.MessageID))
+	header := r.texts.Text(g.Language, i18n.ReviewWinnersList, PostLink(g.ChatID, g.MessageID))
 
 	// The header's markup counts as visible too: overcounting only splits earlier.
 	return r.split(part{header, utf16Len(header)}, winnerLines(winners, idLink), part{})

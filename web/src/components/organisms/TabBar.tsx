@@ -1,17 +1,18 @@
-import { Gift, Settings } from "lucide-react";
+import { ChartColumn, Gift, Settings } from "lucide-react";
 import type { ReactElement } from "react";
 import { useT } from "../../hooks";
 import { focus } from "../atoms/focus";
 
-// Tab names one of the app's two sections.
-export type Tab = "giveaways" | "settings";
+// Tab names one of the app's three sections.
+export type Tab = "giveaways" | "dashboard" | "settings";
 
-// TabBar switches between the app's two sections, iOS style: an icon over a one-word label,
+// TabBar switches between the app's three sections, Settings last, iOS style: an icon over a one-word label,
 // the current section in the accent color.
 export function TabBar({ current, onTab }: { current: Tab; onTab: (tab: Tab) => void }): ReactElement {
   const t = useT();
   const tabs = [
     { tab: "giveaways", label: t("nav.giveaways"), Icon: Gift },
+    { tab: "dashboard", label: t("nav.dashboard"), Icon: ChartColumn },
     { tab: "settings", label: t("nav.settings"), Icon: Settings },
   ] as const;
   return (
