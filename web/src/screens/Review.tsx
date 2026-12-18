@@ -1,8 +1,8 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Trophy } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Review as ReviewData } from "../api/client";
 import { openLink } from "../telegram";
-import { ActionRow, Button, Card, Confirm, ErrorText, Loading, ReviewWinner, Section, Title, winnerName } from "../components";
+import { ActionRow, Button, Card, Confirm, ErrorText, GiveawayFacts, GiveawayHeader, Loading, ReviewWinner, Section, SectionTitle, winnerName } from "../components";
 import { useAction, useLoad, useNotify, useT } from "../hooks";
 
 type Winner = ReviewData["winners"][number];
@@ -57,8 +57,10 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
 
   return (
     <Section>
-      <Title>{t("review.title")}</Title>
+      <GiveawayHeader giveaway={data.giveaway} />
       {failure !== undefined && <ErrorText error={failure} />}
+      <GiveawayFacts giveaway={data.giveaway} />
+      <SectionTitle icon={<Trophy />}>{t("review.winners")}</SectionTitle>
       {data.winners.length === 0 ? (
         <Card>
           <p className="p-4">{t("review.noWinners")}</p>

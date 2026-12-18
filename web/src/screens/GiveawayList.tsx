@@ -3,15 +3,10 @@ import { useCallback, useEffect, type ReactElement } from "react";
 import { api, must, type Giveaway, type Me } from "../api/client";
 import type { T } from "../i18n";
 import { formatEnd } from "../time";
-import { Card, EmptyText, ErrorText, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, statusTone } from "../components";
+import { Card, EmptyText, ErrorText, giveawayTitle, Loading, Pager, Pill, ReadOnlyNote, Section, SectionTitle, statusTone } from "../components";
 import { useLoad, useT } from "../hooks";
 
 const pageSize = 10;
-
-// giveawayTitle is the admin label, or "Giveaway #<id>" for a giveaway without one.
-export function giveawayTitle(g: Giveaway, t: T): string {
-  return g.admin_label !== "" ? g.admin_label : t("list.untitled", { id: g.id });
-}
 
 function GiveawayRow({ g, t, onOpen }: { g: Giveaway; t: T; onOpen: () => void }): ReactElement {
   // Past tense once the end time has passed: the giveaway is drawing, waits for review or is finished.

@@ -3,10 +3,8 @@ import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Giveaway, type Me } from "../api/client";
 import type { TextKey } from "../i18n";
 import { openLink } from "../telegram";
-import { formatEnd } from "../time";
-import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, Loading, Pill, ReadOnlyNote, Row, Section, SectionTitle, statusTone, WinnerCard } from "../components";
+import { ActionRow, Button, Card, Confirm, Dialog, ErrorText, Field, GiveawayFacts, GiveawayHeader, Loading, ReadOnlyNote, Section, SectionTitle, WinnerCard } from "../components";
 import { useAction, useLoad, useNotify, usePoll, useT } from "../hooks";
-import { giveawayTitle } from "./GiveawayList";
 
 type Action = "cancel" | "restore" | "finish-now";
 
@@ -87,23 +85,10 @@ export default function GiveawayDetails(props: {
 
   return (
     <Section>
-      <div className="flex items-center justify-between gap-2">
-        {/* Wraps instead of cutting a long label short: this is where it can be read whole. */}
-        <h1 className="min-w-0 break-words text-xl font-semibold">{giveawayTitle(giveaway, t)}</h1>
-        <Pill tone={statusTone(giveaway.status)}>{t(`status.${giveaway.status}`)}</Pill>
-      </div>
+      <GiveawayHeader giveaway={giveaway} />
       {failure !== undefined && moveError === undefined && <ErrorText error={failure} />}
       {props.role === "read_only" && <ReadOnlyNote />}
-      <Card className="divide-y divide-hint/20">
-        <Row label={t("details.ends")}>
-          <span className="truncate">{giveaway.ends_at !== "" ? formatEnd(giveaway.ends_at) : t("list.noEnd")}</span>
-        </Row>
-        <Row label={t("details.participants")}>{giveaway.participants}</Row>
-        <Row label={t("form.winners")}>{giveaway.winners}</Row>
-        <Row label={t("form.buttonText")}>
-          <span className="truncate">{giveaway.button_text}</span>
-        </Row>
-      </Card>
+      <GiveawayFacts giveaway={giveaway} />
       {winners.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionTitle icon={<Trophy />}>{t("review.winners")}</SectionTitle>
