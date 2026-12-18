@@ -27,6 +27,10 @@ A misconfigured bot must not start. Validate first: `main` checks everything it 
 - Errors name the setting, never its value, so the bot token stays out of the logs.
 - Packages return errors; only `main` logs them with `slog.Error` and calls `os.Exit(1)`.
 
+## Store SQL
+
+- In GORM raw SQL with named arguments, write a cast as `CAST(@name AS type)`, never `@name::type`. GORM's named-argument parser does not recognize `@name` directly followed by `::`, so PostgreSQL receives a bare `name` and fails with `column "name" does not exist`. Cast any argument used in arithmetic, such as `CAST(@now AS timestamptz) - interval '30 days'`: without the cast PostgreSQL infers the parameter's type from the other operand and the comparison fails.
+
 ## SOLID, the Go way
 
 - **Single responsibility:** one package, one reason to change. Telegram handlers translate updates into calls to domain code; they hold no giveaway rules and no queries.
