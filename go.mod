@@ -1,6 +1,6 @@
 module github.com/alexander-danilenko/read_wine_bot
 
-go 1.27.0
+go 1.27
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.40.0
