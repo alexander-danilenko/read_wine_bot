@@ -33,7 +33,7 @@ import (
 // version is the bot's semantic version (semver.org), bumped by every commit that changes the
 // bot (see "Version" in CLAUDE.md). The startup log and the /start reply show it, so a deploy
 // can be checked.
-const version = "3.5.1"
+const version = "3.6.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -91,7 +91,7 @@ func run() error {
 
 	b, err := bot.New(
 		cfg.TelegramBotToken,
-		handlers(users, giveaways, giveaway.NewResultsChat(reviewer, users, cfg.AppURL), texts,
+		handlers(users, giveaways, giveaway.NewResultsChat(reviewer, users), texts,
 			cfg.AppURL, cfg.PrimaryChannel, log)...)
 	if err != nil {
 		return fmt.Errorf("connect to telegram: %w", err)
@@ -110,7 +110,7 @@ func run() error {
 		return err
 	}
 
-	drawer := newDrawer(store, users, texts, cfg.AppURL, cfg.PrimaryChannel, log)
+	drawer := newDrawer(store, users, texts, cfg.PrimaryChannel, log)
 
 	app := giveaway.NewApp(editor, reviewer, store, cfg.PrimaryChannel)
 
@@ -289,13 +289,12 @@ func allowedUpdates() bot.AllowedUpdates {
 	}
 }
 
-// newDrawer returns the winner draw of the primary channel, which tells the creator that the
-// results wait for review in the Mini App.
+// newDrawer returns the winner draw of the primary channel, which sends the creator the
+// winners with a reroll button each.
 func newDrawer(
 	store *giveaway.Store,
 	users *user.Store,
 	texts *i18n.Catalog,
-	appURL string,
 	primary int64,
 	log *slog.Logger,
 ) *giveaway.Drawer {
@@ -304,7 +303,6 @@ func newDrawer(
 		store,
 		texts,
 		keyboard.NewTracker(users, log),
-		appURL,
 		log,
 	)
 

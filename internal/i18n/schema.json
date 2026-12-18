@@ -5,10 +5,9 @@
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },
-    "review.ready": { "type": "string", "description": "Message to the creator after the winner draw: the results wait for review. The winner links follow it, with a reroll button per winner and a button that opens the review in the Mini App. %[1]s is the post link. HTML." },
+    "review.ready": { "type": "string", "description": "Header of the message to the creator after the winner draw, which the creator can forward to partners: the post and its channel, followed by the numbered winner links, with a reroll button per winner. %[1]s is the post link, %[2]s the channel title as HTML (a link when it has a username). HTML." },
     "app.open": { "type": "string", "description": "Inline button under the /start reply that opens the Mini App. Starts with an emoji, plain text." },
     "app.menu": { "type": "string", "description": "Label of the chat's menu button that opens the Mini App, in the default language only. Plain text, short." },
-    "review.open_app": { "type": "string", "description": "Button under the results review sent after the draw; opens the review in the Mini App. Starts with an emoji, plain text." },
     "greeting": { "type": "string", "description": "Reply to /start in a private chat: names the primary channel and points to the Mini App (the button under the reply), followed by the bot's version. %[1]s is the channel's title, as a link when it has a username. HTML." },
     "greeting_plain": { "type": "string", "description": "Reply to /start when the primary channel cannot be read: the greeting without the channel. HTML." },
     "giveaway.invalid_button_text": { "type": "string", "description": "Sent when the join button text is empty or longer than 64 characters." },
@@ -45,14 +44,14 @@
     "review.winners_list": { "type": "string", "description": "HTML header of the winners list the bot sends the admin to forward to partners. %[1]s is the link to the giveaway post." },
     "review.send_failed": { "type": "string", "description": "Notice when the bot could not send the winners list to the admin." },
     "review.reroll_button": { "type": "string", "description": "Button under the post-draw message that asks to reroll one winner. %[1]s is the winner's name, shortened. Plain text." },
-    "review.reroll_confirm": { "type": "string", "description": "The post-draw message while it asks to confirm a reroll. %[1]s is the winner, as an HTML link. HTML." },
-    "review.reroll_ok": { "type": "string", "description": "Button that confirms a reroll from the chat. Plain text." },
+    "review.ready_no_channel": { "type": "string", "description": "review.ready when the channel cannot be read: names the post without its channel. %[1]s is the post link. HTML." },
+    "review.reroll_ok": { "type": "string", "description": "Button that confirms the reroll of one winner from the chat. %[1]s is the winner's name, shortened. Plain text." },
     "review.reroll_cancel": { "type": "string", "description": "Button that cancels a reroll from the chat and shows the winners again. Plain text." },
     "review.reroll_wait": { "type": "string", "description": "Toast when the reroll confirmation is tapped too soon after it appeared, so a double tap rerolls nothing. Plain text." },
     "review.rerolled": { "type": "string", "description": "Toast after a winner was rerolled from the chat. Plain text." },
     "review.changed": { "type": "string", "description": "Toast when a chat button no longer matches the winners, so the message shows the current list instead. Plain text." },
     "review.read_only": { "type": "string", "description": "Alert when an admin without full rights tries to reroll from the chat. Name the rights as Telegram's UI labels them. Plain text." }
   },
-  "required": ["greeting", "greeting_plain", "giveaway.invalid_button_text", "giveaway.created", "giveaway.button", "giveaway.joined", "giveaway.already_joined", "giveaway.join_failed", "giveaway.ended", "draw.results", "draw.results_one", "draw.congrats", "draw.congrats_one", "draw.no_winners", "edit.not_found", "edit.not_yours", "edit.finished", "edit.not_admin", "edit.no_rights", "edit.failed", "edit.cancelled", "edit.finishing", "edit.restored", "edit.end_passed", "edit.move_other_channel", "edit.move_taken", "edit.moved", "edit.post_gone", "review.published", "review.publish_failed", "review.published_partly", "review.skipped", "review.not_admin", "review.winners_list", "review.send_failed", "app.open", "app.menu", "review.open_app", "review.ready", "review.reroll_button", "review.reroll_confirm", "review.reroll_ok", "review.reroll_cancel", "review.reroll_wait", "review.rerolled", "review.changed", "review.read_only"],
+  "required": ["greeting", "greeting_plain", "giveaway.invalid_button_text", "giveaway.created", "giveaway.button", "giveaway.joined", "giveaway.already_joined", "giveaway.join_failed", "giveaway.ended", "draw.results", "draw.results_one", "draw.congrats", "draw.congrats_one", "draw.no_winners", "edit.not_found", "edit.not_yours", "edit.finished", "edit.not_admin", "edit.no_rights", "edit.failed", "edit.cancelled", "edit.finishing", "edit.restored", "edit.end_passed", "edit.move_other_channel", "edit.move_taken", "edit.moved", "edit.post_gone", "review.published", "review.publish_failed", "review.published_partly", "review.skipped", "review.not_admin", "review.winners_list", "review.send_failed", "app.open", "app.menu", "review.ready", "review.reroll_button", "review.ready_no_channel", "review.reroll_ok", "review.reroll_cancel", "review.reroll_wait", "review.rerolled", "review.changed", "review.read_only"],
   "additionalProperties": false
 }

@@ -26,7 +26,6 @@ const (
 	GreetingPlain Key = "greeting_plain"
 	AppOpen       Key = "app.open"
 	AppMenu       Key = "app.menu"
-	ReviewOpenApp Key = "review.open_app"
 	ReviewReady   Key = "review.ready"
 
 	GiveawayInvalidButtonText Key = "giveaway.invalid_button_text"
@@ -65,7 +64,7 @@ const (
 	ReviewWinnersList     Key = "review.winners_list"
 	ReviewSendFailed      Key = "review.send_failed"
 	ReviewRerollButton    Key = "review.reroll_button"
-	ReviewRerollConfirm   Key = "review.reroll_confirm"
+	ReviewReadyNoChannel  Key = "review.ready_no_channel"
 	ReviewRerollOK        Key = "review.reroll_ok"
 	ReviewRerollCancel    Key = "review.reroll_cancel"
 	ReviewRerollWait      Key = "review.reroll_wait"

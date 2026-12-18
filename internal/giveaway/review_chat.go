@@ -3,8 +3,8 @@ package giveaway
 import (
 	"context"
 	"errors"
+	"html"
 	"log/slog"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,12 +30,8 @@ const (
 // buttons, so only time keeps a double tap on a reroll button from confirming it.
 const confirmDelay = 2 * time.Second
 
-// Reroll buttons sit two to a row, so a long list of winners keeps a short keyboard, and a
-// name on a button is cut to fit half a row.
-const (
-	rerollsPerRow    = 2
-	rerollLabelWidth = 24
-)
+// rerollLabelWidth caps a winner's name on a reroll button.
+const rerollLabelWidth = 40
 
 // resultsTap is the callback data of a button under the post-draw message. rerolled is the
 // rerolled-out count of the results the button was drawn for: a different count means the
@@ -45,7 +41,7 @@ type resultsTap struct {
 	id       uint
 	winner   int64
 	rerolled int
-	shown    int64 // when the confirmation was drawn, in Unix seconds; set for tapOK only
+	shown    int64 // when the confirmation was drawn, in Unix milliseconds; set for tapOK only
 }
 
 func (t resultsTap) data() string {
@@ -113,88 +109,94 @@ func parseTapNumbers(f []string, confirmation bool) (resultsTap, bool) {
 
 // resultsScreen draws the post-draw message in the creator's chat.
 type resultsScreen struct {
-	texts  *i18n.Catalog
-	appURL string
+	texts *i18n.Catalog
 }
 
-// list returns the message while the results wait for review: the winners linked by Telegram
-// ID, the button that opens the review, and a reroll button per winner, two to a row.
+// list returns the message while the results wait for review: the numbered winners and a
+// reroll button for each, one to a row.
 func (s resultsScreen) list(
-	lang string, g Giveaway, res Results,
+	lang string, g Giveaway, ch *ChannelInfo, res Results,
 ) (string, [][]models.InlineKeyboardButton) {
-	text := s.withWinners(s.texts.Text(lang, i18n.ReviewReady, postLink(g.ChatID, g.MessageID)), res)
-	rows := [][]models.InlineKeyboardButton{{s.openApp(lang, g)}}
-
-	rerolls := make([]models.InlineKeyboardButton, 0, len(res.Winners))
+	rows := make([][]models.InlineKeyboardButton, 0, len(res.Winners))
 	for _, w := range res.Winners {
-		rerolls = append(rerolls, models.InlineKeyboardButton{
+		rows = append(rows, []models.InlineKeyboardButton{{
 			Text: s.texts.Text(lang, i18n.ReviewRerollButton,
 				shorten(displayName(w.User), rerollLabelWidth)),
 			CallbackData: resultsTap{
 				action: tapAsk, id: g.ID, winner: w.TelegramID, rerolled: res.Rerolled,
 			}.data(),
-		})
+		}})
 	}
 
-	for row := range slices.Chunk(rerolls, rerollsPerRow) {
-		rows = append(rows, row)
-	}
-
-	return text, rows
+	return s.text(lang, g, ch, res), rows
 }
 
-// confirm returns the message that asks to confirm the reroll of winner w, drawn at now. Cancel
-// comes first, so a stray tap is more likely to cancel than to reroll.
+// confirm returns the message while it asks to confirm the reroll of winner w, drawn at now.
+// The text stays the list, so the message reads the same whenever it is forwarded; only the
+// buttons change, Cancel first.
 func (s resultsScreen) confirm(
-	lang string, g Giveaway, res Results, w Winner, now time.Time,
+	lang string, g Giveaway, ch *ChannelInfo, res Results, w Winner, now time.Time,
 ) (string, [][]models.InlineKeyboardButton) {
 	tap := resultsTap{id: g.ID, winner: w.TelegramID, rerolled: res.Rerolled}
 	ok, no := tap, tap
-	ok.action, ok.shown = tapOK, now.Unix()
+	ok.action, ok.shown = tapOK, now.UnixMilli()
 	no.action = tapNo
 
-	return s.texts.Text(lang, i18n.ReviewRerollConfirm, idLink(w.User, maxMessageLen)),
-		[][]models.InlineKeyboardButton{
-			{{Text: s.texts.Text(lang, i18n.ReviewRerollCancel), CallbackData: no.data()}},
-			{{Text: s.texts.Text(lang, i18n.ReviewRerollOK), CallbackData: ok.data()}},
-			{s.openApp(lang, g)},
-		}
+	return s.text(lang, g, ch, res), [][]models.InlineKeyboardButton{
+		{{Text: s.texts.Text(lang, i18n.ReviewRerollCancel), CallbackData: no.data()}},
+		{{
+			Text: s.texts.Text(lang, i18n.ReviewRerollOK,
+				shorten(displayName(w.User), rerollLabelWidth)),
+			CallbackData: ok.data(),
+		}},
+	}
 }
 
-// final returns the message once the results are published or closed: the winners, no buttons.
-func (s resultsScreen) final(lang string, g Giveaway, res Results) string {
-	return s.withWinners(
-		s.texts.Text(lang, i18n.ReviewWinnersList, postLink(g.ChatID, g.MessageID)), res)
-}
+// text is the message the creator can forward to partners: which giveaway in which channel,
+// then one numbered line per winner, linked by Telegram ID. ch is nil when the channel could
+// not be read. Names are shortened so the whole text fits one message: a split would leave the
+// buttons under its last part only.
+func (s resultsScreen) text(lang string, g Giveaway, ch *ChannelInfo, res Results) string {
+	post := postLink(g.ChatID, g.MessageID)
 
-// withWinners adds one line per winner under header, linked by Telegram ID. Names are shortened
-// so the whole text fits one message: a split would leave the buttons under its last part only.
-func (s resultsScreen) withWinners(header string, res Results) string {
+	header := s.texts.Text(lang, i18n.ReviewReadyNoChannel, post)
+	if ch != nil {
+		header = s.texts.Text(lang, i18n.ReviewReady, post, channelLink(*ch))
+	}
+
 	if len(res.Winners) == 0 {
 		return header
 	}
 
 	// The header's markup counts as visible too: overcounting only shortens names more.
 	room := maxMessageLen - utf16Len(header) - len("\n")
-	width := room/len(res.Winners) - len("\n") - utf16Len(winnerBullet)
+	width := room/len(res.Winners) - len("\n") - len(strconv.Itoa(maxWinners)+". ")
 
 	var b strings.Builder
 
 	b.WriteString(header)
 	b.WriteString("\n")
 
-	for _, w := range res.Winners {
-		b.WriteString("\n" + winnerBullet + idLink(w.User, width))
+	for i, w := range res.Winners {
+		place := w.Place
+		if place == 0 { // drawn before places existed
+			place = i + 1
+		}
+
+		b.WriteString("\n" + strconv.Itoa(place) + ". " + idLink(w.User, width))
 	}
 
 	return b.String()
 }
 
-func (s resultsScreen) openApp(lang string, g Giveaway) models.InlineKeyboardButton {
-	return models.InlineKeyboardButton{
-		Text:   s.texts.Text(lang, i18n.ReviewOpenApp),
-		WebApp: &models.WebAppInfo{URL: ReviewAppURL(s.appURL, g.ID)},
+// channelLink is the channel's title as HTML, linked to the channel when it has a username.
+func channelLink(ch ChannelInfo) string {
+	title := html.EscapeString(ch.Title)
+	if ch.Username == "" {
+		return title
 	}
+
+	return `<a href="https://t.me/` + ch.Username + `">` + title + "</a>"
 }
 
 // ResultsTelegram is what a tap under the post-draw message needs from Telegram.
@@ -212,6 +214,7 @@ type ResultsTelegram interface {
 	// Settle edits message messageID into text without buttons, then stops treating it as the
 	// chat's message with buttons, so it stays as history.
 	Settle(ctx context.Context, userID int64, messageID int, text string)
+	ChannelReader
 }
 
 // MessageKeyboard keeps one message with buttons per private chat. *keyboard.Tracker
@@ -234,13 +237,12 @@ type ResultsChat struct {
 	now      func() time.Time
 }
 
-// NewResultsChat returns the chat side of results review. Its app button opens the Mini App at
-// appURL.
-func NewResultsChat(reviewer *Reviewer, users CreatorLanguages, appURL string) *ResultsChat {
+// NewResultsChat returns the chat side of results review.
+func NewResultsChat(reviewer *Reviewer, users CreatorLanguages) *ResultsChat {
 	return &ResultsChat{
 		reviewer: reviewer,
 		users:    users,
-		screen:   resultsScreen{texts: reviewer.texts, appURL: appURL},
+		screen:   resultsScreen{texts: reviewer.texts},
 		now:      reviewer.now,
 	}
 }
@@ -283,83 +285,108 @@ func (c *ResultsChat) tap(
 		return
 	}
 
-	lang := creatorLanguage(ctx, c.users, c.reviewer.log, userID, g.Language)
+	m := tapped{
+		tg:        tg,
+		userID:    userID,
+		messageID: messageID,
+		queryID:   queryID,
+		lang:      creatorLanguage(ctx, c.users, c.reviewer.log, userID, g.Language),
+		channel:   channelOf(ctx, tg, c.reviewer.log, g.ChatID),
+	}
 
 	switch {
-	case !g.ResultsPending:
-		tg.Settle(ctx, userID, messageID, c.screen.final(lang, g, res))
-		tg.Answer(ctx, queryID, "", false)
-	case res.Rerolled != t.rerolled:
-		c.show(ctx, tg, userID, messageID, lang, g, res)
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewChanged), false)
-	case t.action == tapNo:
-		c.show(ctx, tg, userID, messageID, lang, g, res)
-		tg.Answer(ctx, queryID, "", false)
+	case !g.ResultsPending, res.Rerolled != t.rerolled, t.action == tapNo:
+		c.refresh(ctx, m, g, res, res.Rerolled != t.rerolled && g.ResultsPending)
 	case t.action == tapAsk:
-		c.ask(ctx, tg, userID, messageID, queryID, lang, g, res, t.winner)
-	case c.now().Before(time.Unix(t.shown, 0).Add(confirmDelay)):
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewRerollWait), false)
+		c.ask(ctx, m, g, res, t.winner)
+	case c.now().Before(time.UnixMilli(t.shown).Add(confirmDelay)):
+		m.answer(ctx, c.screen.texts.Text(m.lang, i18n.ReviewRerollWait), false)
 	default:
-		c.reroll(ctx, tg, userID, messageID, queryID, lang, t)
+		c.reroll(ctx, m, t)
 	}
 }
 
-func (c *ResultsChat) ask(
-	ctx context.Context, tg ResultsTelegram, userID int64, messageID int, queryID, lang string,
-	g Giveaway, res Results, out int64,
-) {
+// tapped is the post-draw message a tap came from, and how to answer the tap.
+type tapped struct {
+	tg        ResultsTelegram
+	userID    int64
+	messageID int
+	queryID   string
+	lang      string
+	channel   *ChannelInfo // nil when the channel could not be read
+}
+
+func (m tapped) answer(ctx context.Context, text string, alert bool) {
+	m.tg.Answer(ctx, m.queryID, text, alert)
+}
+
+// refresh redraws the message from g's current results: the list with its buttons while they
+// wait for review, else the final list without buttons. changed tells the user the winners
+// changed since the message was drawn.
+func (c *ResultsChat) refresh(ctx context.Context, m tapped, g Giveaway, res Results, changed bool) {
+	if g.ResultsPending {
+		text, rows := c.screen.list(m.lang, g, m.channel, res)
+		m.tg.Show(ctx, m.userID, m.messageID, text, rows)
+	} else {
+		m.tg.Settle(ctx, m.userID, m.messageID, c.screen.text(m.lang, g, m.channel, res))
+	}
+
+	if changed {
+		m.answer(ctx, c.screen.texts.Text(m.lang, i18n.ReviewChanged), false)
+	} else {
+		m.answer(ctx, "", false)
+	}
+}
+
+func (c *ResultsChat) ask(ctx context.Context, m tapped, g Giveaway, res Results, out int64) {
 	w, ok := winner(res, out)
 	if !ok {
-		c.show(ctx, tg, userID, messageID, lang, g, res)
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewChanged), false)
+		c.refresh(ctx, m, g, res, true)
 
 		return
 	}
 
-	text, rows := c.screen.confirm(lang, g, res, w, c.now())
-	tg.Show(ctx, userID, messageID, text, rows)
-	tg.Answer(ctx, queryID, "", false)
+	text, rows := c.screen.confirm(m.lang, g, m.channel, res, w, c.now())
+	m.tg.Show(ctx, m.userID, m.messageID, text, rows)
+	m.answer(ctx, "", false)
 }
 
-func (c *ResultsChat) reroll(
-	ctx context.Context, tg ResultsTelegram, userID int64, messageID int, queryID, lang string,
-	t resultsTap,
-) {
-	reply := c.reviewer.Reroll(ctx, tg, userID, t.id, t.winner)
+func (c *ResultsChat) reroll(ctx context.Context, m tapped, t resultsTap) {
+	reply := c.reviewer.Reroll(ctx, m.tg, m.userID, t.id, t.winner)
 
 	switch {
 	case reply.ReadOnly:
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewReadOnly), true)
+		m.answer(ctx, c.screen.texts.Text(m.lang, i18n.ReviewReadOnly), true)
 	case reply.Stale:
 		// Another admin got there first: show what the results are now.
 		g, res, err := c.read(ctx, t.id)
 		if err != nil {
-			c.answerErr(ctx, tg, userID, t.id, queryID, err)
+			c.answerErr(ctx, m.tg, m.userID, t.id, m.queryID, err)
 
 			return
 		}
 
-		if g.ResultsPending {
-			c.show(ctx, tg, userID, messageID, lang, g, res)
-		} else {
-			tg.Settle(ctx, userID, messageID, c.screen.final(lang, g, res))
-		}
-
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewChanged), false)
+		c.refresh(ctx, m, g, res, true)
 	case reply.Notice != "":
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, reply.Notice), true)
+		m.answer(ctx, c.screen.texts.Text(m.lang, reply.Notice), true)
 	default:
-		c.show(ctx, tg, userID, messageID, lang, reply.Giveaway, reply.Results)
-		tg.Answer(ctx, queryID, c.screen.texts.Text(lang, i18n.ReviewRerolled), false)
+		text, rows := c.screen.list(m.lang, reply.Giveaway, m.channel, reply.Results)
+		m.tg.Show(ctx, m.userID, m.messageID, text, rows)
+		m.answer(ctx, c.screen.texts.Text(m.lang, i18n.ReviewRerolled), false)
 	}
 }
 
-func (c *ResultsChat) show(
-	ctx context.Context, tg ResultsTelegram, userID int64, messageID int, lang string,
-	g Giveaway, res Results,
-) {
-	text, rows := c.screen.list(lang, g, res)
-	tg.Show(ctx, userID, messageID, text, rows)
+// channelOf returns channel chatID as Telegram reports it now, or nil when it cannot be read:
+// the message then names the post without its channel.
+func channelOf(ctx context.Context, tg ChannelReader, log *slog.Logger, chatID int64) *ChannelInfo {
+	ch, err := tg.Channel(ctx, chatID)
+	if err != nil {
+		log.WarnContext(ctx, "read channel for the post-draw message", "chat_id", chatID, "error", err)
+
+		return nil
+	}
+
+	return &ch
 }
 
 // read returns giveaway id of the primary channel and its results.

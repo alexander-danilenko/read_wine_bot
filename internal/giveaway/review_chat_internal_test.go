@@ -2,6 +2,7 @@ package giveaway
 
 import (
 	"context"
+	"errors"
 	"html"
 	"regexp"
 	"strconv"
@@ -16,7 +17,7 @@ import (
 	"github.com/alexander-danilenko/read_wine_bot/internal/user"
 )
 
-const chatMessage = 55 // the post-draw message in the creator's chat
+const postDrawMessage = 55 // the post-draw message in the creator's chat
 
 // shown is the message the fake chat shows after a tap.
 type shown struct {
@@ -29,8 +30,18 @@ type shown struct {
 type fakeResultsChat struct {
 	*fakeReviewTelegram
 
-	answers []answer
-	shows   []shown
+	answers    []answer
+	shows      []shown
+	channelErr error // set to make the channel unreadable
+}
+
+// readWine is the giveaway's channel as the fake Telegram reports it.
+func readWine() ChannelInfo {
+	return ChannelInfo{ID: drawChannel, Title: "Read Wine", Username: "readwine"}
+}
+
+func (f *fakeResultsChat) Channel(context.Context, int64) (ChannelInfo, error) {
+	return readWine(), f.channelErr
 }
 
 type answer struct {
@@ -45,7 +56,7 @@ func (f *fakeResultsChat) Answer(_ context.Context, _, text string, alert bool) 
 func (f *fakeResultsChat) Show(
 	_ context.Context, _ int64, messageID int, text string, rows [][]models.InlineKeyboardButton,
 ) {
-	if messageID != chatMessage {
+	if messageID != postDrawMessage {
 		panic("edited another message")
 	}
 
@@ -53,7 +64,7 @@ func (f *fakeResultsChat) Show(
 }
 
 func (f *fakeResultsChat) Settle(_ context.Context, _ int64, messageID int, text string) {
-	if messageID != chatMessage {
+	if messageID != postDrawMessage {
 		panic("settled another message")
 	}
 
@@ -96,7 +107,7 @@ func newResultsChatSetup(t *testing.T, winners []user.User, others ...user.User)
 		texts: texts,
 		now:   time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC),
 	}
-	s.chat = NewResultsChat(newTestReviewer(t, store), noLanguages{}, "https://bot.example/app")
+	s.chat = NewResultsChat(newTestReviewer(t, store), noLanguages{})
 	s.chat.now = func() time.Time { return s.now }
 
 	return s
@@ -113,7 +124,7 @@ func (s *resultsChatSetup) tap(t *testing.T, data string, wait time.Duration) {
 
 	s.now = s.now.Add(wait)
 	answers := len(s.tg.answers)
-	s.chat.tap(t.Context(), s.tg, creatorID, chatMessage, "q", data)
+	s.chat.tap(t.Context(), s.tg, creatorID, postDrawMessage, "q", data)
 
 	if len(s.tg.answers) != answers+1 {
 		t.Fatalf("tap %q answered %d times, want once", data, len(s.tg.answers)-answers)
@@ -156,7 +167,9 @@ func (s *resultsChatSetup) list(t *testing.T) (string, [][]models.InlineKeyboard
 		t.Fatal(err)
 	}
 
-	return s.chat.screen.list("en", g, s.results(t))
+	ch := readWine()
+
+	return s.chat.screen.list("en", g, &ch, s.results(t))
 }
 
 func TestResultsListLinksEveryWinnerWithAButton(t *testing.T) {
@@ -164,25 +177,23 @@ func TestResultsListLinksEveryWinnerWithAButton(t *testing.T) {
 
 	text, rows := s.list(t)
 
-	for _, w := range []user.User{ann(), bob(), cid()} {
-		link := `<a href="tg://user?id=` + strconv.FormatInt(w.TelegramID, 10) + `">` + w.FirstName + "</a>"
-		if !strings.Contains(text, link) {
-			t.Errorf("text lacks %s:\n%s", link, text)
-		}
+	var want strings.Builder
+
+	want.WriteString(`For <a href="` + postLink(drawChannel, drawPost) + `">giveaway</a> in ` +
+		`<a href="https://t.me/readwine">Read Wine</a> winners chosen:` + "\n")
+
+	for i, w := range []user.User{ann(), bob(), cid()} {
+		want.WriteString("\n" + strconv.Itoa(i+1) + `. <a href="tg://user?id=` +
+			strconv.FormatInt(w.TelegramID, 10) + `">` + w.FirstName + "</a>")
 	}
 
-	if strings.Index(text, "Ann") > strings.Index(text, "Bob") ||
-		strings.Index(text, "Bob") > strings.Index(text, "Cid") {
-		t.Errorf("winners are not in place order:\n%s", text)
+	if text != want.String() {
+		t.Errorf("text =\n%s\nwant\n%s", text, want.String())
 	}
 
-	if len(rows) != 3 || len(rows[0]) != 1 || rows[0][0].WebApp == nil ||
-		len(rows[1]) != 2 || len(rows[2]) != 1 {
-		t.Fatalf("rows = %+v, want the app button alone, then reroll buttons two per row", rows)
-	}
-
-	if rows[1][0].Text != "🔄 Ann" || rows[1][1].Text != "🔄 Bob" || rows[2][0].Text != "🔄 Cid" {
-		t.Errorf("reroll buttons = %q %q %q", rows[1][0].Text, rows[1][1].Text, rows[2][0].Text)
+	if len(rows) != 3 || len(rows[0]) != 1 || len(rows[1]) != 1 || len(rows[2]) != 1 ||
+		rows[0][0].Text != "🎲 Ann" || rows[1][0].Text != "🎲 Bob" || rows[2][0].Text != "🎲 Cid" {
+		t.Errorf("rows = %+v, want one reroll button per winner, one to a row", rows)
 	}
 }
 
@@ -195,7 +206,7 @@ func TestResultsListEscapesNames(t *testing.T) {
 		t.Errorf("name not escaped in %s", text)
 	}
 
-	if rows[1][0].Text != "🔄 <b>&Co" {
+	if rows[0][0].Text != "🎲 <b>&Co" {
 		t.Errorf("button = %q, want the plain name", rows[1][0].Text)
 	}
 }
@@ -222,8 +233,8 @@ func TestResultsListFitsOneMessageAtMostWinners(t *testing.T) {
 		buttons += len(row)
 	}
 
-	if buttons != maxWinners+1 {
-		t.Errorf("%d buttons, want a reroll button per winner and the app button", buttons)
+	if buttons != maxWinners {
+		t.Errorf("%d buttons, want a reroll button per winner", buttons)
 	}
 
 	for _, row := range rows {
@@ -278,10 +289,10 @@ func TestRerollFromChatAsksThenRerolls(t *testing.T) {
 	s.tap(t, button(t, rows, "Ann"), 0)
 
 	confirm := s.tg.last(t)
-	if !strings.Contains(confirm.text, "Ann") || len(confirm.rows) != 3 ||
+	if text, _ := s.list(t); confirm.text != text || len(confirm.rows) != 2 ||
 		!strings.Contains(confirm.rows[0][0].Text, "Cancel") ||
-		!strings.Contains(confirm.rows[1][0].Text, "Reroll") || confirm.rows[2][0].WebApp == nil {
-		t.Fatalf("confirmation = %+v, want Cancel, then Reroll, then the app button", confirm)
+		confirm.rows[1][0].Text != "🎲 Reroll Ann" {
+		t.Fatalf("confirmation = %+v, want the same text, then Cancel and Reroll Ann", confirm)
 	}
 
 	s.tap(t, button(t, confirm.rows, "Reroll"), 3*time.Second)
@@ -480,5 +491,61 @@ func TestConfirmAfterAnotherWinnerChangedRerollsNothing(t *testing.T) {
 
 	if a := s.tg.answers[len(s.tg.answers)-1]; a.text != s.texts.Text("en", i18n.ReviewChanged) {
 		t.Errorf("answer = %+v, want the changed toast", a)
+	}
+}
+
+// The delay counts from the moment the confirmation appeared, not from its whole second.
+func TestConfirmDelayCountsFromTheExactMoment(t *testing.T) {
+	s := newResultsChatSetup(t, []user.User{ann()}, bob())
+	s.now = s.now.Add(900 * time.Millisecond)
+
+	_, rows := s.list(t)
+	s.tap(t, button(t, rows, "Ann"), 0)
+	s.tap(t, button(t, s.tg.last(t).rows, "Reroll"), 1200*time.Millisecond)
+
+	if got := winnerIDs(t, s.store); got[1] != ann().TelegramID {
+		t.Fatalf("winners = %v, want Ann still 1.2 s after the confirmation", got)
+	}
+}
+
+// Someone no longer an admin of the channel cannot reroll from the chat.
+func TestFormerAdminCannotRerollFromChat(t *testing.T) {
+	s := newResultsChatSetup(t, []user.User{ann()}, bob())
+	delete(s.tg.admins, creatorID)
+
+	_, rows := s.list(t)
+	s.tap(t, button(t, rows, "Ann"), 0)
+	s.tap(t, button(t, s.tg.last(t).rows, "Reroll"), 3*time.Second)
+
+	if got := winnerIDs(t, s.store); got[1] != ann().TelegramID {
+		t.Fatalf("winners = %v, want Ann still", got)
+	}
+
+	if a := s.tg.answers[len(s.tg.answers)-1]; a.text != s.texts.Text("en", i18n.ReviewNotAdmin) || !a.alert {
+		t.Errorf("answer = %+v, want the not-admin alert", a)
+	}
+}
+
+// A tap for a giveaway that no longer exists is answered and changes nothing.
+func TestTapForMissingGiveawayChangesNothing(t *testing.T) {
+	s := newResultsChatSetup(t, []user.User{ann()}, bob())
+
+	s.tap(t, resultsTap{action: tapAsk, id: 99, winner: 1}.data(), 0)
+
+	if len(s.tg.shows) != 0 || s.tg.answers[0].text != "" {
+		t.Errorf("shows %+v, answers %+v; want a silent answer", s.tg.shows, s.tg.answers)
+	}
+}
+
+// When the channel cannot be read, the message still names the post.
+func TestTapWithUnreadableChannelNamesThePost(t *testing.T) {
+	s := newResultsChatSetup(t, []user.User{ann()}, bob())
+	s.tg.channelErr = errors.New("telegram down")
+
+	_, rows := s.list(t)
+	s.tap(t, button(t, rows, "Ann"), 0)
+
+	if text := s.tg.last(t).text; !strings.HasPrefix(text, `For <a href="`+postLink(drawChannel, drawPost)+`">giveaway</a> winners chosen:`) {
+		t.Errorf("text = %s, want the post without its channel", text)
 	}
 }

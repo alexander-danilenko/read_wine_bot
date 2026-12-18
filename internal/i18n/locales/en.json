@@ -37,14 +37,13 @@
   "review.send_failed": "I couldn't send you the winners. Open a chat with me, tap Start, then try again.",
   "app.open": "🍷 Open the app",
   "app.menu": "Giveaways",
-  "review.open_app": "📱 Review in the app",
-  "review.ready": "🎉 The giveaway under <a href=\"%[1]s\">this post</a> has its winners. Tap a name to check that you can reach that winner, and reroll anyone you can't. Then publish the results in the app.",
-  "review.reroll_button": "🔄 %[1]s",
-  "review.reroll_confirm": "Reroll %[1]s? Another participant wins in their place. This can't be undone.",
-  "review.reroll_ok": "🔄 Reroll",
+  "review.ready": "For <a href=\"%[1]s\">giveaway</a> in %[2]s winners chosen:",
+  "review.reroll_button": "🎲 %[1]s",
+  "review.reroll_ok": "🎲 Reroll %[1]s",
   "review.reroll_cancel": "✖️ Cancel",
   "review.reroll_wait": "Tap “🔄 Reroll” once more to confirm.",
   "review.rerolled": "The winner is rerolled.",
   "review.changed": "The winners changed meanwhile. Here is the current list.",
-  "review.read_only": "Only admins with the “Post messages” and “Edit messages of others” permissions can reroll winners."
+  "review.read_only": "Only admins with the “Post messages” and “Edit messages of others” permissions can reroll winners.",
+  "review.ready_no_channel": "For <a href=\"%[1]s\">giveaway</a> winners chosen:"
 }

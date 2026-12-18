@@ -3,7 +3,6 @@ package giveaway
 import (
 	"context"
 	"log/slog"
-	"strconv"
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -34,7 +33,7 @@ type ResultsReader interface {
 }
 
 // ReviewNotifier tells a drawn giveaway's creator that its results wait for review: it lists
-// the winners with a reroll button each and a button that opens the review in the Mini App.
+// the winners, ready to forward to partners, with a reroll button each.
 type ReviewNotifier struct {
 	creators CreatorLanguages
 	results  ResultsReader
@@ -43,24 +42,18 @@ type ReviewNotifier struct {
 	log      *slog.Logger
 }
 
-// NewReviewNotifier returns a ReviewNotifier whose app button opens the Mini App at appURL.
+// NewReviewNotifier returns a ReviewNotifier.
 func NewReviewNotifier(
 	creators CreatorLanguages, results ResultsReader, texts *i18n.Catalog, kb Sender,
-	appURL string, log *slog.Logger,
+	log *slog.Logger,
 ) *ReviewNotifier {
 	return &ReviewNotifier{
 		creators: creators,
 		results:  results,
-		screen:   resultsScreen{texts: texts, appURL: appURL},
+		screen:   resultsScreen{texts: texts},
 		kb:       kb,
 		log:      log,
 	}
-}
-
-// ReviewAppURL returns the Mini App link that opens the review of giveaway id. The query only
-// chooses the screen; the API checks who may see it.
-func ReviewAppURL(appURL string, id uint) string {
-	return appURL + "?review=" + strconv.FormatUint(uint64(id), 10)
 }
 
 // SendReview sends the creator of g, in the language they chose or else g's, the winners of g
@@ -75,6 +68,6 @@ func (n *ReviewNotifier) SendReview(ctx context.Context, b *bot.Bot, g Giveaway)
 		n.log.ErrorContext(ctx, "read results for the creator", "giveaway_id", g.ID, "error", err)
 	}
 
-	text, rows := n.screen.list(lang, g, res)
+	text, rows := n.screen.list(lang, g, channelOf(ctx, BotAPI{b: b}, n.log, g.ChatID), res)
 	n.kb.SendHTML(ctx, b, g.CreatedBy, text, rows)
 }

@@ -5,14 +5,11 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/alexander-danilenko/read_wine_bot/internal/giveaway"
 )
-
-const appURL = "https://bot.example/app"
 
 // fixedResults returns the same results, or err, for every giveaway.
 type fixedResults struct {
@@ -41,7 +38,7 @@ func TestSendReviewToCreator(t *testing.T) {
 	h.users.keyboard[adminID] = 77 // an older message with buttons
 
 	giveaway.NewReviewNotifier(
-		h.users, twoWinners(), h.texts, h.kb, appURL, slog.New(slog.DiscardHandler),
+		h.users, twoWinners(), h.texts, h.kb, slog.New(slog.DiscardHandler),
 	).SendReview(t.Context(), h.bot, g)
 
 	sent := h.sent()
@@ -60,19 +57,14 @@ func TestSendReviewToCreator(t *testing.T) {
 	}
 
 	rows := h.keyboard(t)
-	if len(rows) != 2 || len(rows[0]) != 1 || len(rows[1]) != 2 {
-		t.Fatalf("rows = %+v, want the app button, then two reroll buttons", rows)
+	if len(rows) != 2 || rows[0][0].Text != "🎲 Ann" || rows[1][0].Text != "🎲 Bob" {
+		t.Fatalf("rows = %+v, want a reroll button per winner", rows)
 	}
 
-	for _, b := range rows[1] {
-		if !strings.HasPrefix(b.CallbackData, giveaway.ResultsCallbackPrefix) {
-			t.Errorf("reroll button %+v lacks the results prefix", b)
+	for _, row := range rows {
+		if !strings.HasPrefix(row[0].CallbackData, giveaway.ResultsCallbackPrefix) {
+			t.Errorf("reroll button %+v lacks the results prefix", row[0])
 		}
-	}
-
-	want := appURL + "?review=" + strconv.FormatUint(uint64(g.ID), 10)
-	if b := rows[0][0]; b.WebApp == nil || b.WebApp.URL != want {
-		t.Errorf("button = %+v, want a web_app button to %s", b, want)
 	}
 }
 
@@ -86,11 +78,11 @@ func TestSendReviewInCreatorsLanguage(t *testing.T) {
 	h.users.language[adminID] = "uk"
 
 	giveaway.NewReviewNotifier(
-		h.users, twoWinners(), h.texts, h.kb, appURL, slog.New(slog.DiscardHandler),
+		h.users, twoWinners(), h.texts, h.kb, slog.New(slog.DiscardHandler),
 	).SendReview(t.Context(), h.bot, g)
 
-	if rows := h.keyboard(t); rows[0][0].Text != h.texts.Text("uk", "review.open_app") {
-		t.Errorf("rows = %+v, want the Ukrainian button", rows)
+	if sent := h.sent(); len(sent) != 1 || !strings.Contains(sent[0], "розіграшу") {
+		t.Errorf("sent %q, want the Ukrainian text", sent)
 	}
 }
 
@@ -103,7 +95,7 @@ func TestSendReviewWithoutResultsStillTellsCreator(t *testing.T) {
 	)
 
 	giveaway.NewReviewNotifier(
-		h.users, fixedResults{err: errors.New("db down")}, h.texts, h.kb, appURL,
+		h.users, fixedResults{err: errors.New("db down")}, h.texts, h.kb,
 		slog.New(slog.DiscardHandler),
 	).SendReview(t.Context(), h.bot, g)
 
@@ -111,8 +103,8 @@ func TestSendReviewWithoutResultsStillTellsCreator(t *testing.T) {
 		t.Fatalf("sent %q, want the message linking the post", sent)
 	}
 
-	if rows := h.keyboard(t); len(rows) != 1 || rows[0][0].WebApp == nil {
-		t.Errorf("rows = %+v, want the app button only", rows)
+	if rows := h.keyboard(t); len(rows) != 0 {
+		t.Errorf("rows = %+v, want no buttons", rows)
 	}
 }
 

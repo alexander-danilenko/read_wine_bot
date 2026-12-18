@@ -3,7 +3,7 @@ import { useCallback, useState, type ReactElement } from "react";
 import { api, Failure, must, type Review as ReviewData } from "../api/client";
 import { useT } from "../i18n";
 import { openLink } from "../telegram";
-import { ActionRow, Button, Card, Confirm, ErrorText, Loading, Section, Title, useLoad, useNotify } from "../ui";
+import { ActionRow, Button, Card, Confirm, ErrorText, Loading, Section, Title, useLoad, useNotify, winnerName } from "../ui";
 
 type Winner = ReviewData["winners"][number];
 
@@ -47,14 +47,6 @@ function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscriptio
   );
 }
 
-// name is the winner's full name, else their @username, else their Telegram ID.
-function name(w: Winner): string {
-  const full = [w.first_name, w.last_name].filter((part) => part !== "").join(" ");
-  if (full !== "") {
-    return full;
-  }
-  return w.username !== "" ? `@${w.username}` : String(w.user_id);
-}
 
 // ChannelTags lists every channel of the review, the giveaway's own first, each with the
 // winner's subscription mark.
@@ -157,7 +149,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
                 </span>
                 <span className="sr-only">{t("review.place", { n: w.place })}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate">{name(w)}</p>
+                  <p className="truncate">{winnerName(w)}</p>
                   <ChannelTags w={w} channels={data.channels} />
                 </div>
                 {data.can_act && (
@@ -165,7 +157,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
                     type="button"
                     onClick={() => { setRerolling(w); }}
                     disabled={busy !== undefined}
-                    aria-label={t("review.rerollLabel", { name: name(w) })}
+                    aria-label={t("review.rerollLabel", { name: winnerName(w) })}
                     className="flex size-12 shrink-0 items-center justify-center rounded-xl text-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <RefreshCw aria-hidden className="size-5" />
@@ -200,7 +192,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
       )}
       <Confirm
         open={rerolling !== undefined}
-        title={rerolling !== undefined ? t("review.rerollTitle", { name: name(rerolling) }) : ""}
+        title={rerolling !== undefined ? t("review.rerollTitle", { name: winnerName(rerolling) }) : ""}
         text={t("review.rerollText")}
         confirm={t("review.reroll")}
         busy={rerolling !== undefined && busy === rerolling.user_id}

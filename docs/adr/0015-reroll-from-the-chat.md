@@ -8,7 +8,7 @@ After a draw the creator must find out whether each winner can be contacted, or 
 
 ## Decision
 
-The post-draw message lists the winners as `tg://user` links, with the "Review in the app" button and one reroll button per winner. A reroll button asks for confirmation in the same message, and the confirmation ignores taps for 2 seconds after it appears, so a double tap cannot confirm. The confirmed reroll runs through the same `Reviewer.Reroll` as the Mini App's.
+The post-draw message names the giveaway post and its channel, then lists the winners as numbered `tg://user` links, with one reroll button per winner and no other button. The text is written to be forwarded: a partner channel that does not use the bot gets it from the creator and checks by hand that each winner subscribes. A reroll button asks for confirmation by changing only the buttons, never the text, and the confirmation ignores taps for 2 seconds after it appears, so a double tap cannot confirm. The confirmed reroll runs through the same `Reviewer.Reroll` as the Mini App's.
 
 The buttons hold no state on the server. Their callback data (`results:<action>:<giveaway>:<winner>:<rerolled>[:<shown at>]`) carries the rerolled-out count the message was drawn for (ADR 0004). A tap whose count no longer matches rerolls nothing and redraws the message from the current results. Once the results are published or closed, a tap turns the message into the final list without buttons, which stays in the chat as history. Publish and close stay in the Mini App.
 
