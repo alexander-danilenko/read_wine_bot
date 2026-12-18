@@ -46,6 +46,6 @@
   "review.changed": "The winners changed meanwhile. Here is the current list.",
   "review.read_only": "Only admins with the “Post messages” and “Edit messages of others” permissions can reroll winners.",
   "review.ready_no_channel": "For <a href=\"%[1]s\">giveaway</a> winners chosen:",
-  "review.greeting": "Congratulations, you won our <a href=\"%[1]s\">giveaway</a> in %[2]s! Thank you for taking part! To send your prize, we need the recipient's full name, phone number, city and the Nova Poshta branch or address. Please note that we deliver only within Ukraine.",
-  "review.greeting_no_channel": "Congratulations, you won our <a href=\"%[1]s\">giveaway</a>! Thank you for taking part! To send your prize, we need the recipient's full name, phone number, city and the Nova Poshta branch or address. Please note that we deliver only within Ukraine."
+  "review.greeting": "🎉 Congratulations, you won our <a href=\"%[1]s\">giveaway</a> in %[2]s!\nThank you for taking part.\n\nTo send your prize, we need:\n• the recipient's full name\n• phone number\n• city\n• Nova Poshta branch or address\n\n📦 We deliver only within Ukraine.",
+  "review.greeting_no_channel": "🎉 Congratulations, you won our <a href=\"%[1]s\">giveaway</a>!\nThank you for taking part.\n\nTo send your prize, we need:\n• the recipient's full name\n• phone number\n• city\n• Nova Poshta branch or address\n\n📦 We deliver only within Ukraine."
 }
