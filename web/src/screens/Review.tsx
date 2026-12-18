@@ -19,6 +19,28 @@ const marks = {
   unknown: <CircleHelp aria-hidden className="size-4 shrink-0 text-hint" />,
 };
 
+// WinnerLink is the winner's name. With a username it opens their Telegram profile, and the
+// @username and the trailing icon, not color, say it is tappable; the tap area is 44 px tall.
+function WinnerLink({ w }: { w: Winner }): ReactElement {
+  const t = useT();
+  const name = winnerName(w);
+  if (w.username === "") {
+    return <p className="truncate">{name}</p>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => { openLink(`https://t.me/${w.username}`); }}
+      aria-label={t("details.openWinner", { name })}
+      className="flex min-h-11 max-w-full items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <span className="truncate">{name}</span>
+      {name !== `@${w.username}` && <span className="truncate text-sm text-hint">@{w.username}</span>}
+      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-hint" />
+    </button>
+  );
+}
+
 // ChannelTag is a channel with the winner's subscription mark: a link to it when it has a public
 // username, plain text otherwise. A long title is cut short; the link's tap area is 48 px tall.
 function ChannelTag({ channel, sub }: { channel: ReviewChannel; sub: Subscription }): ReactElement {
@@ -135,7 +157,7 @@ export default function Review({ id, onClosed }: { id: number; onClosed: () => v
                 </span>
                 <span className="sr-only">{t("review.place", { n: w.place })}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate">{winnerName(w)}</p>
+                  <WinnerLink w={w} />
                   <ChannelTags w={w} channels={data.channels} />
                 </div>
                 {data.can_act && (
