@@ -6,6 +6,8 @@ const variants = {
   primary: "bg-accent text-on-accent",
   danger: "bg-danger text-on-danger",
   outline: "border border-accent text-accent",
+  // secondary is the quiet filled button beside a default one, as Cancel in a macOS alert.
+  secondary: "bg-hint/15 text-fg",
   text: "text-accent",
   "danger-text": "text-danger",
 };

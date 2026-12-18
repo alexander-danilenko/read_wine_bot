@@ -178,7 +178,7 @@ export default function GiveawayDetails(props: {
         onClose={() => { setAsking(undefined); }}
         actions={
           <>
-            <Button onClick={() => { setAsking(undefined); }}>{t("app.cancel")}</Button>
+            <Button variant="secondary" onClick={() => { setAsking(undefined); }}>{t("app.cancel")}</Button>
             <Button variant="primary" onClick={() => void move()} busy={busy} disabled={link === ""}>
               {t("details.move")}
             </Button>

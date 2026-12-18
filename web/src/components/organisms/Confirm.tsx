@@ -22,14 +22,14 @@ export function Confirm(props: {
       onClose={props.onClose}
       actions={
         <>
-          <Button onClick={props.onClose}>{t("app.cancel")}</Button>
+          <Button variant="secondary" onClick={props.onClose}>{t("app.cancel")}</Button>
           <Button variant={props.danger === true ? "danger" : "primary"} busy={props.busy} onClick={props.onConfirm}>
             {props.confirm}
           </Button>
         </>
       }
     >
-      <p className="text-hint">{props.text}</p>
+      <p className="text-center text-hint">{props.text}</p>
     </Dialog>
   );
 }
